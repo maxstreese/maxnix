@@ -172,9 +172,25 @@ in
         "Mod+Shift+7".show-hotkey-overlay = { };
         "Mod+Shift+E".quit = { };
 
+        # ghostty's `new-window` action over D-Bus, not `ghostty +new-window`
+        # (./ghostty.nix has why, measured 2026-11-28): the CLI hands its own
+        # working directory to the new window, and spawned from here that is
+        # niri's, the home directory, every time. The bare action leaves the
+        # choice to ghostty, which starts in the directory of its last
+        # focused window. busctl starts the service if no ghostty is running,
+        # as the CLI did.
         "Mod+T" = command "Open a Terminal" [
-          "ghostty"
-          "+new-window"
+          "busctl"
+          "--user"
+          "call"
+          "com.mitchellh.ghostty"
+          "/com/mitchellh/ghostty"
+          "org.gtk.Actions"
+          "Activate"
+          "sava{sv}"
+          "new-window"
+          "0"
+          "0"
         ];
         "Mod+D" = command "Run an Application" [ "fuzzel" ];
 
