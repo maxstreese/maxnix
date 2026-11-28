@@ -90,6 +90,14 @@ check = { command = '''
 ''' }
 
 [[entry]]
+id = "quickshell-notification-activation"
+title = "Let a click on a notification focus its window without loosening niri"
+upstream = "https://github.com/quickshell-mirror/quickshell/pull/1351"
+workaround = "home/max/desktop/niri.nix: debug.honor-xdg-activation-with-invalid-serial, which lets any app take the focus"
+then = "Once the pinned Quickshell sends an ActivationToken with a notification's action (merged is not released: 0.3.2 does not), and DMS needs nothing more for it, drop the niri switch and check that a click on a Thunderbird and a Slack notification still brings the window forward"
+check = { github-pr-merged = "quickshell-mirror/quickshell#1351" }
+
+[[entry]]
 id = "renovate-flake-tags"
 title = "Let Renovate's nix manager bump tag-pinned flake inputs"
 upstream = "https://github.com/renovatebot/renovate/pull/45258"

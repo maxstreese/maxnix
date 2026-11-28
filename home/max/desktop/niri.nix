@@ -139,6 +139,23 @@ in
       # function keys are portable across layouts; punctuation is not. Check
       # with `xkbcli compile-keymap --layout de` before trusting a key name
       # taken from documentation.
+      #
+      # ── A click on a notification brings its window forward ────────────
+      #
+      # Without this it did nothing visible. An app may raise its own window
+      # only with an activation token, and the notification daemon is meant
+      # to hand one over with the click. Quickshell 0.3.2 under DMS does
+      # not: a click recorded on the session bus (2026-11-28) sent
+      # ActionInvoked and NotificationClosed and no ActivationToken. The app
+      # then asks with a token it made itself, from a serial niri does not
+      # accept, and niri drops the request. This has niri honour those.
+      #
+      # The price is focus-stealing protection: any app that asks gets the
+      # focus, click or no click. A workaround, so it is in
+      # docs/blocked.toml (quickshell-notification-activation) with the
+      # upstream change that makes it unnecessary.
+      debug.honor-xdg-activation-with-invalid-serial = { };
+
       binds = {
         "Mod+Q".close-window = { };
 
