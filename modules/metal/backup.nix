@@ -205,6 +205,11 @@ in
         "/home/*/.cache"
         "/persist/var/cache/restic-backups-maxnix"
         "/home/*/.local/share/Trash"
+        # Thunderbird's local copy of the mail (../../home/max/desktop/
+        # thunderbird.nix): everything in it is on the IMAP server and is
+        # fetched again. The rest of the profile, sign-in tokens included,
+        # is backed up.
+        "/home/*/.thunderbird/*/ImapMail"
 
         # Steam. Tens of gigabytes of game data that Valve will happily send
         # again, and the single biggest thing on this machine — see the 12.5

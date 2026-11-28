@@ -16,6 +16,7 @@
     ./screen-recording.nix
     ./wireshark.nix
     ./claude-cowork.nix
+    ./mail.nix
   ];
 
   # The user layer's desktop half, on top of the core the base role imports.

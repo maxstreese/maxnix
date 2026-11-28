@@ -9,6 +9,7 @@
     ./niri.nix
     ./lock.nix
     ./firefox.nix
+    ./thunderbird.nix
     ./ghostty.nix
     ./apps.nix
     ./claude-desktop.nix

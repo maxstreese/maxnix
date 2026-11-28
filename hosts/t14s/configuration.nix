@@ -62,14 +62,17 @@
 
   # What the machine's secrets are for, all from sops (./secrets.nix): Fleet,
   # enrolled with the employer's server as agreed with IT (2026-09-29), with
-  # its tray app; Harlequin's connection profiles; and the nightly backup to
-  # Drive, into rclone:gdrive:maxnix-backup. Each needs the machine's key,
-  # which metal gets on install day and the VM already has (./vm.nix, which
-  # also gives the VM a backup folder of its own). The test nodes hold no key
-  # and turn all four off (tests/desktop.nix, tests/niri.nix).
+  # its tray app; Harlequin's connection profiles; the mail accounts'
+  # addresses for Thunderbird (../../home/max/desktop/thunderbird.nix); and
+  # the nightly backup to Drive, into rclone:gdrive:maxnix-backup. Each needs
+  # the machine's key, which metal gets on install day and the VM already has
+  # (./vm.nix, which also gives the VM a backup folder of its own). The test
+  # nodes hold no key and turn all of them off (tests/desktop.nix,
+  # tests/niri.nix).
   maxnix.fleet.enable = true;
   maxnix.fleet.desktop = true;
   maxnix.harlequin.profiles.enable = true;
+  maxnix.mail.accounts.enable = true;
   maxnix.backup.enable = true;
 
   # Swap in RAM, compressed: pages that sit unused are packed with zstd
