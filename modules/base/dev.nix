@@ -67,4 +67,30 @@
     Harlequin's connection profiles, rendered from sops into
     ~/.config/harlequin/config.toml (see home/max/core/harlequin.nix)
   '';
+
+  # The employer's build needs two kinds of login before it can fetch
+  # anything: one for a Maven repository, one per container registry. Here
+  # for the same reason as Harlequin's switch above; the consumer is
+  # ../../home/max/core/credentials.nix, the secrets are wired per host
+  # (../../hosts/t14s/secrets.nix).
+  options.maxnix.dev.mavenCredentials.enable = lib.mkEnableOption ''
+    the login for a private Maven repository, rendered from sops into
+    coursier's ~/.config/coursier/credentials.properties
+  '';
+
+  options.maxnix.dev.containerRegistries = lib.mkOption {
+    type = lib.types.listOf lib.types.str;
+    default = [ ];
+    example = [
+      "primary"
+      "secondary"
+    ];
+    description = ''
+      Private container registries Docker logs in to, by a name of our own
+      choosing. Each is three sops secrets, `registry-<name>-host`, `-user`
+      and `-password`; the names say nothing about which registries they
+      are, and the hosts are secrets too, so the public repo does not show
+      what the employer runs. Empty leaves Docker's configuration alone.
+    '';
+  };
 }

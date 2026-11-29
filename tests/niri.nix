@@ -160,6 +160,8 @@ in
       # tested where a key exists, in ./secrets.nix.
       maxnix.fleet.enable = lib.mkForce false;
       maxnix.harlequin.profiles.enable = lib.mkForce false;
+      maxnix.dev.mavenCredentials.enable = lib.mkForce false;
+      maxnix.dev.containerRegistries = lib.mkForce [ ];
       maxnix.backup.enable = lib.mkForce false;
       # No sops key on a test node: Grafana generates its password here.
       maxnix.observability.grafanaAdminPasswordFromSops = lib.mkForce false;

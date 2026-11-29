@@ -15,7 +15,8 @@
 #
 #   ./secrets.yaml        admin, vm, metal: what both machines use — Fleet,
 #                         Harlequin, the Drive client and token, the VM's
-#                         restic password
+#                         restic password, the logins the employer's
+#                         build needs
 #   ./secrets-metal.yaml  admin, metal: what the VM must not read — the
 #                         login password and metal's restic password
 #
@@ -89,6 +90,16 @@
 #   rclone-drive-client-secret  op://uxobupcysqhat566ymgikx46fm/vzuc267xgjsigg4luhczyeml6q/client_secret
 #   rclone-drive-token          op://uxobupcysqhat566ymgikx46fm/vzuc267xgjsigg4luhczyeml6q/token
 #
+# The logins the employer's build needs are in the employer's 1Password
+# account, not mine, so secret-set is told which one to read from. Neither
+# that account's address nor the references are written down here:
+#
+#   nix run .#secret-set -- --account <address> maven-host "op://<vault>/<item>/<field>"
+#
+#   maven-host, maven-user, maven-password
+#   registry-<name>-host, registry-<name>-user, registry-<name>-password
+#       once per name in maxnix.dev.containerRegistries
+#
 # ── What can never live here ─────────────────────────────────────────────
 #
 # The LUKS passphrase. The machine key sits on the disk that passphrase
@@ -98,6 +109,7 @@
 let
   harlequin = config.maxnix.harlequin.profiles;
   backup = config.maxnix.backup;
+  inherit (config.maxnix.dev) mavenCredentials containerRegistries;
 
   # The Drive secrets only for an rclone: repository; a local one, as in
   # checks.metal-boots, needs the password alone.
@@ -169,6 +181,26 @@ in
         trino-host = { };
         trino-user = { };
       })
+      (lib.mkIf mavenCredentials.enable {
+        maven-host = { };
+        maven-user = { };
+        maven-password = { };
+      })
+      # Read one by one by Docker's credential helper, which runs as max
+      # (../../home/max/core/credentials.nix), hence the owner.
+      (lib.genAttrs
+        (lib.concatMap (
+          name:
+          map (field: "registry-${name}-${field}") [
+            "host"
+            "user"
+            "password"
+          ]
+        ) containerRegistries)
+        (_: {
+          owner = "max";
+        })
+      )
       (lib.mkIf backup.enable {
         ${resticPassword} = if metal.enable then fromMetal else { };
       })
@@ -250,6 +282,24 @@ in
         host = "${config.sops.placeholder.trino-host}"
         port = "443"
         user = "${config.sops.placeholder.trino-user}"
+      '';
+    };
+
+    # coursier's credentials file, for a private Maven repository: the
+    # format is its own, three properties under a prefix of our choosing.
+    # The host is a secret like the other two, so the repo does not say
+    # whose repository it is. Owned by max, who runs the builds;
+    # ../../home/max/core/credentials.nix links it into ~/.config.
+    #
+    # It is a Java properties file, so a backslash in a value would be read
+    # as an escape. None of the three has one; a password that ever does
+    # goes in with the backslash doubled.
+    sops.templates."coursier-credentials.properties" = lib.mkIf mavenCredentials.enable {
+      owner = "max";
+      content = ''
+        maven.host=${config.sops.placeholder.maven-host}
+        maven.username=${config.sops.placeholder.maven-user}
+        maven.password=${config.sops.placeholder.maven-password}
       '';
     };
   };

@@ -980,6 +980,11 @@
       # maxnix.loginPassword.fromSops forced on, since the host keeps it off
       # until this command has set the hash it declares.
       #
+      # With `--account <address>`, the value is read from that 1Password
+      # account instead of mine: the employer's, for the logins its build
+      # needs (hosts/t14s/secrets.nix). Only the value; the key sops
+      # encrypts with stays the admin key from my account.
+      #
       # What the hand-written `op read | jq -R . | sops set` in
       # hosts/t14s/secrets.nix did, with its gaps closed:
       #
@@ -1055,10 +1060,15 @@
             export SOPS_AGE_KEY_CMD=${lib.escapeShellArg sopsAgeKeyCmd}
 
             host=t14s
-            if [ "''${1:-}" = --host ]; then
-              host=''${2:-}
+            account=my.1password.com
+            while :; do
+              case "''${1:-}" in
+                --host) host=''${2:-} ;;
+                --account) account=''${2:-} ;;
+                *) break ;;
+              esac
               shift 2 || true
-            fi
+            done
             case "$host" in
               ${hostCase "t14s" files hashed}
               ${hostCase "z690-wsl" z690WslFiles (
@@ -1071,7 +1081,7 @@
             esac
 
             if [ $# -ne 2 ]; then
-              echo "usage: secret-set [--host t14s|z690-wsl] <name> <op-reference>" >&2
+              echo "usage: secret-set [--host t14s|z690-wsl] [--account <1Password address>] <name> <op-reference>" >&2
               echo "names for $host: $declared" >&2
               exit 2
             fi
@@ -1088,7 +1098,7 @@
             [ -f "$file" ] || { echo "no $file here; run this from the repo root" >&2; exit 1; }
 
             echo "reading $name from 1Password..." >&2
-            value=$(op read --account my.1password.com "$ref")
+            value=$(op read --account "$account" "$ref")
             [ -n "$value" ] || { echo "1Password returned nothing; $file left as it was" >&2; exit 1; }
 
             case " $hashed " in

@@ -139,7 +139,7 @@ modules/                     roles a host is composed from (`roles` in flake.nix
   metal/backup.nix           restic: what to back up, and what to skip
   metal/fleet.nix            the employer's Fleet agent, off until IT supplies a URL
   vm/qemu-guest.nix          virtual hardware, shared by build-vm and test nodes
-home/max/core/               user layer, every machine: shell, git, dev, harlequin, claude
+home/max/core/               user layer, every machine: shell, git, dev, harlequin, credentials, claude
 home/max/desktop/            user layer, with the desktop role: niri, dms, quickshell,
                              ghostty, firefox, apps
 home/max/gui/                user layer, with the gui role: onepassword (ssh agent, signing), herdr-desktop
@@ -1260,11 +1260,22 @@ Google Drive, rendered into an `rclone.conf` template — shared, since
 `drive.file` gives the one client every folder it made either way; what keeps
 metal's snapshots from the VM is the restic password that encrypts them.
 
+Two more are for work, in `home/max/core/credentials.nix`: the **login for a
+private Maven repository**, rendered into coursier's `credentials.properties`,
+and the **logins for private container registries**, answered to Docker by a
+read-only credential helper (`docker-credential-sops`, the `credsStore` in
+`~/.docker/config.json`). Their hosts are secrets as well and the registries
+go by names of our own (`primary`, `secondary`), so the repo shows neither
+the values nor what the employer runs. In sops rather than fetched from
+1Password at use because their readers cannot wait for a prompt: build
+daemons, an IDE's build server, Testcontainers.
+
 `nix run .#secret-set -- <name> <op-reference>` puts one value from 1Password
 into whichever of the two files the machine reads it from (with `--host
 z690-wsl` first, into the WSL host's own `hosts/z690-wsl/secrets.yaml`): only names the machine declares, nothing written if
 1Password returns nothing, login passwords hashed with yescrypt on the way,
-and read back to check.
+and read back to check. `--account <address>` reads the value from another
+1Password account than mine, which is where the employer's logins are.
 
 `nix run .#vm-restore-key` puts the VM's key back from 1Password and checks
 it against `.sops.yaml`; `nix run .#z690-wsl-restore-key` does the same for
