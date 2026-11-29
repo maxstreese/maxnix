@@ -59,6 +59,16 @@
     extraGroups = [ "wheel" ];
   };
 
+  # No "usual lecture" before sudo's first password prompt. sudo shows it once
+  # per user and records that in /var/db/sudo/lectured, which is on the root
+  # that metal wipes at boot (../metal/persistence.nix), so there it came back
+  # with the first sudo after every boot (seen 2026-11-29). Switched off
+  # rather than that directory preserved: there is nothing in it worth
+  # keeping.
+  security.sudo.extraConfig = ''
+    Defaults lecture = never
+  '';
+
   # No console autologin, deliberately (decided 2026-09-17). The text
   # consoles on Ctrl+Alt+F2…F6 keep their password prompt, and that is the
   # rescue path if the graphical greeter ever fails to draw: it needs working
