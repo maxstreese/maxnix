@@ -48,10 +48,14 @@
   # layout anyway, reading it back from this option, so the layout is still
   # defined in exactly one place.
   #
-  # Add XKB_DEFAULT_VARIANT / _OPTIONS here too if you ever want e.g.
-  # nodeadkeys — your host currently sets neither.
-  console.keyMap = "de";
+  # The variant without dead keys (2026-11-29), on the console as well: on
+  # plain "de" the accent keys wait for a second key, so a backtick is
+  # Shift+´ and then Space, and ^ and ´ likewise. Here they type at once.
+  # What that gives up is composing é, à, ê from them; umlauts and ß have
+  # keys of their own.
+  console.keyMap = "de-latin1-nodeadkeys";
   environment.sessionVariables.XKB_DEFAULT_LAYOUT = "de";
+  environment.sessionVariables.XKB_DEFAULT_VARIANT = "nodeadkeys";
 
   users.users.max = {
     isNormalUser = true;

@@ -362,6 +362,7 @@ in
       # one place the layout is defined, so it does not depend on an upstream
       # default staying absent.
       input.keyboard.xkb.layout = osConfig.environment.sessionVariables.XKB_DEFAULT_LAYOUT;
+      input.keyboard.xkb.variant = osConfig.environment.sessionVariables.XKB_DEFAULT_VARIANT;
 
       # Client-side decorations off: niri draws its own focus ring, and CSD
       # title bars waste a row in a tiling layout.
