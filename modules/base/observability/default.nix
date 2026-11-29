@@ -185,6 +185,52 @@ let
       }
     }
 
+    // ── JVMs ─────────────────────────────────────────────────────────────
+    // process-exporter, compiled into Alloy: CPU, memory, threads and I/O
+    // of every `java` process, read from /proc, so it covers JVMs nobody set
+    // up for monitoring — a build tool's daemon, the workers and tests it
+    // forks, an IDE's build server. Those are what has eaten a machine
+    // before, and none of them listens on a port, so Beyla below never sees
+    // them. A JVM that does carry the OpenTelemetry agent reports its heap
+    // and GC through the OTLP receiver further down; this is the outside
+    // view, which needs nothing from the process.
+    //
+    // Grouped by main class, not by pid: the series then survive a restart
+    // and their number stays at how many kinds of JVM there are. The main
+    // class is the first argument that looks like one (dotted, last part
+    // capitalised), which skips options and their values; a JVM started
+    // another way (`-jar`) lands in "other".
+    prometheus.exporter.process "jvm" {
+      // A forked JVM is counted under its own main class, not its parent's.
+      track_children = false
+      // Per-thread series are named after threads, and a JVM numbers them.
+      track_threads  = false
+      // Resident memory is enough; smaps of a multi-gigabyte heap on every
+      // scrape is not free.
+      gather_smaps   = false
+
+      matcher {
+        name    = "{{.Matches.main}}"
+        comm    = ["java"]
+        cmdline = [" (?P<main>[a-z][A-Za-z0-9_]*(\\.[a-z_][A-Za-z0-9_]*)*\\.[A-Z][A-Za-z0-9_$]*)( |$)"]
+      }
+      matcher {
+        name = "other"
+        comm = ["java"]
+      }
+    }
+
+    // Every 5 s, like the CPU: a build goes from idle to every core and back
+    // within seconds. The job is "integrations/process": the exporter's
+    // targets name it, as the host exporter's do ("integrations/unix"), and
+    // a job_name here does not change that.
+    prometheus.scrape "jvm" {
+      targets         = prometheus.exporter.process.jvm.targets
+      forward_to      = [prometheus.remote_write.local.receiver]
+      scrape_interval = "5s"
+      scrape_timeout  = "4s"
+    }
+
     // The stack watching itself, so "why is Loki slow" has data too.
     prometheus.scrape "self" {
       targets = [

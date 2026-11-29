@@ -208,6 +208,20 @@ in
         wait("curl -fsS 'http://127.0.0.1:9090/api/v1/query?query=node_pressure_memory_waiting_seconds_total'"
              " | jq -e '.data.result | length > 0'", "PSI metrics in Prometheus")
 
+    with subtest("a java process is counted under its main class, in the job the JVMs dashboard asks for"):
+        # A script named `java` is a process whose comm is "java", which is
+        # all the exporter goes by; its argument is the main class. sleep by
+        # its full path, a unit having no PATH to find it on, and not as the
+        # script's last command, which a shell may exec into. The job
+        # is in the query because the dashboard filters on it, and showed
+        # nothing while it asked for another (2026-11-29).
+        machine.succeed("printf '#!/bin/sh\\n/run/current-system/sw/bin/sleep 600\\n:\\n' > /tmp/java && chmod +x /tmp/java")
+        machine.succeed("systemd-run --unit=probe-jvm /tmp/java -Xmx1g com.example.app.Main serve")
+        wait("curl -fsS 'http://127.0.0.1:9090/api/v1/query' --data-urlencode"
+             " 'query=namedprocess_namegroup_num_procs{job=\"integrations/process\",groupname=\"com.example.app.Main\"} == 1'"
+             " | jq -e '.data.result | length == 1'", "the probe JVM in Prometheus, by main class")
+        machine.succeed("systemctl stop probe-jvm")
+
     with subtest("a journald line reaches Loki, in its own stream"):
         machine.succeed("logger -t obs-probe probe-line-8152")
         wait("curl -fsS -G http://127.0.0.1:3100/loki/api/v1/query_range"
@@ -339,14 +353,14 @@ in
         for uid in ["prometheus", "loki", "tempo"]:
             health = get(machine, f"{grafana}/api/datasources/uid/{uid}/health", admin)
             assert health["status"] == "OK", (uid, health)
-        assert titles(machine, admin) == ["Claude Code", "Services"], titles(machine, admin)
+        assert titles(machine, admin) == ["Claude Code", "JVMs", "Services"], titles(machine, admin)
         # And the established ones, pinned from grafana.com.
         for uid, title in [("rYdddlPWk", "Node Exporter Full"), ("vlvPlrgnk", "Nvidia GPU Metrics")]:
             d = get(machine, f"{grafana}/api/dashboards/uid/{uid}", admin)
             assert d["dashboard"]["title"] == title and d["meta"]["provisioned"], (uid, d["meta"])
 
     with subtest("anonymous visitors can look, not change"):
-        assert titles(machine) == ["Claude Code", "Services"], titles(machine)
+        assert titles(machine) == ["Claude Code", "JVMs", "Services"], titles(machine)
         code = machine.succeed(
             f"curl -s -o /dev/null -w '%{{http_code}}' -H 'Content-Type: application/json'"
             f" -d '{{\"dashboard\":{{\"title\":\"nope\"}}}}' {grafana}/api/dashboards/db").strip()
@@ -457,7 +471,7 @@ in
 
     with subtest("live dashboards: the deployed ones while the clone has none"):
         devbox.wait_for_open_port(3000)
-        wait(f"curl -fsS '{grafana}/api/search?tag=maxnix' | jq -e 'length == 2'",
+        wait(f"curl -fsS '{grafana}/api/search?tag=maxnix' | jq -e 'length == 3'",
              "the deployed dashboards, with no directory in the clone", devbox)
 
     with subtest("live dashboards: the clone's, as soon as it has them, with no rebuild"):
@@ -465,7 +479,7 @@ in
         probe = {"uid": "live-probe", "title": "Live Probe", "tags": ["maxnix"], "panels": []}
         devbox.succeed(f"mkdir {clone} && cat > {clone}/live-probe.json <<'EOF'\n"
                        + json.dumps(probe) + "\nEOF")
-        # The clone wins outright: its one file, not the deployed two.
+        # The clone wins outright: its one file, not the deployed three.
         wait(f"curl -fsS '{grafana}/api/search?tag=maxnix' | jq -e '[.[].uid] == [\"live-probe\"]'",
              "the clone's directory to replace the deployed dashboards", devbox)
         devbox.succeed(f"cp ${../modules/base/observability/dashboards}/services.json {clone}/")
@@ -477,7 +491,7 @@ in
 
     with subtest("live dashboards: back to the deployed ones when the clone's directory goes"):
         devbox.succeed(f"rm -r {clone}")
-        wait(f"curl -fsS '{grafana}/api/search?tag=maxnix' | jq -e 'length == 2'",
+        wait(f"curl -fsS '{grafana}/api/search?tag=maxnix' | jq -e 'length == 3'",
              "the deployed dashboards again", devbox)
 
     def beyond_loopback(node):
