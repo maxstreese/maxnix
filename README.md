@@ -89,7 +89,6 @@ credentials from there. No credential is in this repo, and none ever should be.
 | apps | Spotify, Slack, Discord, Claude Code, Claude Desktop — each signs in once via the browser |
 | Claude Code's MCP servers | `grafana-local` (this machine's Prometheus, Loki, Tempo and dashboards) and `nixos` (mcp-nixos: options and packages from the public NixOS indexes), declared in `home/max/core/claude.nix` |
 | Claude Code's own configuration | my git rule (`~/.claude/rules/git.md`), the `/commit` skill, the status line, and settings: the commit trailer, fullscreen TUI, no idle compaction, transcripts kept ten years instead of 30 days, the duckdb-skills plugin. In `home/max/core/claude.nix` and `home/max/core/claude/`; `settings.json` stays writable and only declared keys are reset at activation |
-| mail | Thunderbird, four Google accounts declared (IMAP, SMTP, OAuth2) with their addresses from sops, so none is in the repo or the store; sign in once per account at first start. In `home/max/desktop/thunderbird.nix` |
 | games | Steam, as a system module: it needs the 32-bit graphics stack and controller udev rules |
 | vpn | Twingate, as a system daemon; `twingate setup` once, then `twingate start`. Until then the unit sits in `failed`, by design |
 | dev tools | git (system-wide, needed to clone), DuckDB, kubectl, Scala 3, delta, fzf, gh, awscli2, steampipe, aoe |
@@ -142,7 +141,7 @@ modules/                     roles a host is composed from (`roles` in flake.nix
   vm/qemu-guest.nix          virtual hardware, shared by build-vm and test nodes
 home/max/core/               user layer, every machine: shell, git, dev, harlequin, claude
 home/max/desktop/            user layer, with the desktop role: niri, dms, quickshell,
-                             ghostty, firefox, thunderbird, apps
+                             ghostty, firefox, apps
 home/max/gui/                user layer, with the gui role: onepassword (ssh agent, signing), herdr-desktop
 home/max/{quickshell,dms-state}/  the QML and DMS state those two files deploy
 tests/{desktop,niri,vnc}.nix                     integration tests
@@ -1435,8 +1434,7 @@ After:
     unencrypted?" → Continue. Autologin cannot unlock a keyring that has a
     password; this one opens by itself at first use after every boot (tried
     in the VM). Then
-    `twingate setup`; the 1Password app; Thunderbird, which asks for each
-    mail account's consent in a browser at its first start; the calendar accounts (see
+    `twingate setup`; the 1Password app; the calendar accounts (see
     "Calendar accounts are added by hand"); Fleet enrolls and the backup
     runs by themselves — check both.
 12. What only the hardware shows: brightness (`acpi_backlight=native` if it

@@ -89,14 +89,6 @@
 #   rclone-drive-client-secret  op://uxobupcysqhat566ymgikx46fm/vzuc267xgjsigg4luhczyeml6q/client_secret
 #   rclone-drive-token          op://uxobupcysqhat566ymgikx46fm/vzuc267xgjsigg4luhczyeml6q/token
 #
-# The mail accounts' addresses, one item with a field per account
-# (../../modules/desktop/mail.nix):
-#
-#   mail-work-address           op://uxobupcysqhat566ymgikx46fm/iirb7zduw3vc24tzr7uffoyysm/work
-#   mail-personal-address       op://uxobupcysqhat566ymgikx46fm/iirb7zduw3vc24tzr7uffoyysm/personal
-#   mail-gmail-address          op://uxobupcysqhat566ymgikx46fm/iirb7zduw3vc24tzr7uffoyysm/gmail
-#   mail-gmail-second-address   op://uxobupcysqhat566ymgikx46fm/iirb7zduw3vc24tzr7uffoyysm/gmail_second
-#
 # ── What can never live here ─────────────────────────────────────────────
 #
 # The LUKS passphrase. The machine key sits on the disk that passphrase
@@ -106,7 +98,6 @@
 let
   harlequin = config.maxnix.harlequin.profiles;
   backup = config.maxnix.backup;
-  mail = config.maxnix.mail.accounts;
 
   # The Drive secrets only for an rclone: repository; a local one, as in
   # checks.metal-boots, needs the password alone.
@@ -178,9 +169,6 @@ in
         trino-host = { };
         trino-user = { };
       })
-      # One address per mail account, mail-<name>-address
-      # (../../modules/desktop/mail.nix has the names).
-      (lib.mkIf mail.enable (lib.genAttrs (map (name: "mail-${name}-address") mail.names) (_: { })))
       (lib.mkIf backup.enable {
         ${resticPassword} = if metal.enable then fromMetal else { };
       })
@@ -263,19 +251,6 @@ in
         port = "443"
         user = "${config.sops.placeholder.trino-user}"
       '';
-    };
-
-    # Thunderbird's account preferences. The text is Home Manager's own
-    # user.js for the profile, built around placeholders where the addresses
-    # go (../../home/max/desktop/thunderbird.nix), minus the marker that got
-    # each placeholder accepted as an address. Owned by max, who reads it
-    # through the link in the profile; the addresses reach neither the repo
-    # nor the store.
-    sops.templates."thunderbird-user.js" = lib.mkIf mail.enable {
-      owner = "max";
-      content =
-        lib.replaceStrings [ mail.addressMarker ] [ "" ]
-          config.home-manager.users.max.home.file.".thunderbird/${mail.profile}/user.js".text;
     };
   };
 }
