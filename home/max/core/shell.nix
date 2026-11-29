@@ -8,7 +8,7 @@
 # wired: nothing linked /share/zsh into the profiles, so it saw no package's
 # completions. fish was weighed that day and not taken either; atuin and
 # starship already cover what a change of shell would mostly buy.
-{ pkgs, ... }:
+{ lib, pkgs, ... }:
 let
   # The Ubuntu host's aliases and functions that its history shows in use
   # (../../../docs/inventory.md, "Shell configuration to port"), as programs
@@ -70,6 +70,32 @@ in
   programs.atuin.enable = true;
 
   programs.starship.enable = true;
+
+  # direnv ahead of the prompt. Home Manager hooks direnv into PROMPT_COMMAND
+  # and starship, because atuin brings bash-preexec, into precmd_functions;
+  # bash-preexec then runs its precmd functions first and what was in
+  # PROMPT_COMMAND after them. So starship drew the prompt from the old
+  # environment and direnv changed it afterwards: one prompt late, leaving
+  # a project still showed its dev shell and entering one did not show it
+  # yet (2026-11-29). Moved to the front of precmd_functions instead, where
+  # it runs once and before starship. Ordered behind everything else in
+  # ~/.bashrc: Home Manager places direnv's and starship's own lines late
+  # (mkAfter and beyond), and at mkAfter this ran before direnv's hook
+  # existed and did nothing.
+  programs.bash.initExtra = lib.mkOrder 3000 ''
+    if declare -F _direnv_hook > /dev/null && [[ -n ''${bash_preexec_imported-} ]]; then
+      if [[ "$(declare -p PROMPT_COMMAND 2> /dev/null)" == "declare -a"* ]]; then
+        for i in "''${!PROMPT_COMMAND[@]}"; do
+          [[ ''${PROMPT_COMMAND[i]} == _direnv_hook ]] && unset "PROMPT_COMMAND[i]"
+        done
+        unset i
+      else
+        PROMPT_COMMAND=''${PROMPT_COMMAND//_direnv_hook;/}
+        PROMPT_COMMAND=''${PROMPT_COMMAND//_direnv_hook/}
+      fi
+      precmd_functions=(_direnv_hook "''${precmd_functions[@]}")
+    fi
+  '';
 
   programs.bat.enable = true;
 
