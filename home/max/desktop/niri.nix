@@ -179,6 +179,7 @@ in
         # Sizing, and the two floating/tiling escape hatches.
         "Mod+R".switch-preset-column-width = { };
         "Mod+F".maximize-column = { };
+        "Mod+Shift+F".fullscreen-window = { };
         "Mod+Comma".consume-or-expel-window-left = { };
         "Mod+Period".consume-or-expel-window-right = { };
         "Mod+V".toggle-window-floating = { };
