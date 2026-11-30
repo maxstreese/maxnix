@@ -77,6 +77,25 @@ let
     };
     spawn = argv;
   };
+
+  # Mod+1…9 goes to a workspace by its position, Mod+Ctrl+1…9 sends the
+  # focused column there: upstream's keys, and the same focus/Ctrl-moves
+  # scheme as the arrows. Walking with Page_Up/Down means counting steps;
+  # these make a workspace a place with an address (2026-11-30). Digits are
+  # at the unshifted level on `de` too. niri always keeps one empty workspace
+  # at the bottom, so a number past the last one lands there.
+  workspaceBinds = builtins.listToAttrs (
+    builtins.concatMap (n: [
+      {
+        name = "Mod+${toString n}";
+        value.focus-workspace = n;
+      }
+      {
+        name = "Mod+Ctrl+${toString n}";
+        value.move-column-to-workspace = n;
+      }
+    ]) (builtins.genList (i: i + 1) 9)
+  );
 in
 {
   wayland.windowManager.niri = {
@@ -157,7 +176,7 @@ in
       # upstream change that makes it unnecessary.
       debug.honor-xdg-activation-with-invalid-serial = { };
 
-      binds = {
+      binds = workspaceBinds // {
         "Mod+Q".close-window = { };
 
         # Focus: columns left/right, windows within a column up/down.
@@ -176,6 +195,12 @@ in
         "Mod+Page_Up".focus-workspace-up = { };
         "Mod+Ctrl+Page_Down".move-column-to-workspace-down = { };
         "Mod+Ctrl+Page_Up".move-column-to-workspace-up = { };
+
+        # Back to the window that had focus before this one, wherever it is:
+        # the bind for going to and fro between two things. Unbound upstream,
+        # where Mod+Tab is the previous *workspace*; Alt+Tab remains niri's
+        # recent-windows switcher for anything further back.
+        "Mod+Tab".focus-window-previous = { };
 
         # Sizing, and the two floating/tiling escape hatches.
         "Mod+R".switch-preset-column-width = { };
