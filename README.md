@@ -282,6 +282,21 @@ So the dashboard takes cost and tokens from the events
 counts sessions as series that appeared in the window, and uses the
 `first_over_time()` correction only for lines changed, which no event carries.
 
+**The weekly store optimiser breaks programs that check a running binary.**
+`nix.optimise` replaces identical files in the store with hardlinks, files in
+use included: the path and the bytes stay, the inode changes, and a process
+started from the old one is left running from a file the kernel calls
+deleted. On 2026-11-30 its Monday run (10:58 to 11:02) did that to a Firefox
+running since 09:20, and 1Password's BrowserSupport, which verifies the
+calling browser by `/proc/<pid>/exe`, refused it from then on: the extension
+sat locked beside an unlocked app, with `BrowserFileDidNotExist … (deleted)
+didn't exist on disk, an update is likely pending` in
+`~/.config/1Password/logs/BrowserSupport/` at every attempt. Restarting
+Firefox cures it. `readlink /proc/<pid>/exe` ending in `(deleted)` while the
+path exists is the signature. The store is deduplicated inline since
+(`auto-optimise-store`, `modules/base/default.nix`), which links a file
+before anything can run from it.
+
 **`claude -p` traces have no interaction span.** Interactive sessions root each
 prompt in `claude_code.interaction`, with model requests and tool calls under
 it; a `claude -p` run's trace is a bare `claude_code.llm_request` (measured
@@ -509,7 +524,7 @@ the daemon's 523,682 fds were under store paths outside the VM's own closure
 (`ls -l /proc/<virtiofsd>/fd`, grouped by store path, shows what was walked).
 Nothing is lost: the share is read-only and the overlay's upper layer is a
 tmpfs, so a reboot undoes it. `hosts/t14s/vm.nix` switches off `nix.gc` in the
-VM next to `nix.optimise`, which was off already for the same reason. What
+VM next to store optimisation, which was off already for the same reason. What
 remains is `min-free` in `modules/vm/qemu-guest.nix`: a collection the daemon
 starts by itself under 1 GiB free would do the same walk.
 

@@ -136,7 +136,11 @@ in
           # true that produced no unit would pass an option check and change
           # nothing on the machine.
           machine.succeed("systemctl is-enabled nix-gc.timer")
-          machine.succeed("systemctl is-enabled nix-optimise.timer")
+          # Deduplication is inline since 2026-11-30 (the weekly optimiser
+          # relinked binaries in use), so it is a setting, and what counts is
+          # that it reached the file the daemon reads.
+          machine.succeed("grep -x 'auto-optimise-store = true' /etc/nix/nix.conf")
+          machine.fail("systemctl is-enabled nix-optimise.timer")
           # The collection is near-pointless without this flag — it would
           # remove build leftovers and never a generation, which is where the
           # space is. So assert the flag reached the thing that actually runs.

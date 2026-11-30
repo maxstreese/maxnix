@@ -102,7 +102,7 @@
   # time this was written.
   # Monday 09:00 rather than the small hours, on purpose.
   #
-  # Both timers are Persistent (the NixOS default, and it is what you want):
+  # The timer is Persistent (the NixOS default, and it is what you want):
   # systemd records the last run, so a trigger missed while the machine was
   # off fires shortly after the next boot instead of being skipped — given
   # that the record survives the root wipe, which is why ../metal/persistence.nix
@@ -115,8 +115,7 @@
   #
   # Picking an hour the machine is plausibly already awake makes the timer
   # fire when it says it will. The cost is that it runs during working hours;
-  # the collection is mostly I/O and the optimiser is deferred 90 minutes so
-  # the two never overlap.
+  # the collection is mostly I/O.
   nix.gc = {
     automatic = true;
     dates = "Mon 09:00";
@@ -134,21 +133,26 @@
   };
 
   # Deduplicates the store by replacing byte-identical files across different
-  # paths with hardlinks; typically reclaims 25-35%.
+  # paths with hardlinks; typically reclaims 25-35%. Inline, as each path is
+  # added, and not by the weekly `nix.optimise` timer this was until
+  # 2026-11-30.
   #
-  # Scheduled 90 minutes after the collection above, on purpose: running it
-  # afterwards means it only hardlinks paths that survived, instead of doing
-  # that work for paths about to be deleted. This one already carries 30
-  # minutes of jitter by default (randomizedDelaySec = "1800").
+  # The timer relinks files that are in use. Its run that Monday (10:58 to
+  # 11:02, 9.1 GiB freed over 591,509 files) replaced the binary of a Firefox
+  # running since 09:20: same path, same bytes, another inode, so the process
+  # was left running from a file the kernel reports as deleted. 1Password's
+  # BrowserSupport verifies the calling browser by /proc/<pid>/exe and refused
+  # it from 11:00 on ("browser path at …/lib/firefox/firefox (deleted) didn't
+  # exist on disk, an update is likely pending", about 850 times by the
+  # afternoon), so the extension stayed locked beside an unlocked app until
+  # Firefox was restarted. Any Monday after a week's update would have done
+  # the same, to anything that checks its peer's executable.
   #
-  # The alternative is nix.settings.auto-optimise-store, which does the same
-  # deduplication inline as each path is added. That spreads the cost across
-  # every build rather than concentrating it in one timer; this way round the
-  # cost is predictable and off-peak.
-  nix.optimise = {
-    automatic = true;
-    dates = [ "Mon 10:30" ];
-  };
+  # Inline, a file is linked before anything can have started from it. The
+  # price is the reason the timer was chosen first: the hashing is spread
+  # over every build and download rather than concentrated in one off-peak
+  # run.
+  nix.settings.auto-optimise-store = true;
 
   # Home Manager as a NixOS module, so one `nix build` rebuilds the machine and
   # the user layer together into a single generation — no separate

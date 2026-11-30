@@ -173,7 +173,12 @@
       # missed Monday run now catches up at the next boot. There is nothing
       # to gain here anyway — the store is mostly the host's, and hardlinking
       # it would only copy files up into the guest's disk.
-      nix.optimise.automatic = lib.mkForce false;
+      #
+      # Since 2026-11-30 the machine optimises inline (auto-optimise-store,
+      # ../../modules/base/default.nix) and has no timer left to switch off.
+      # Inline linking walks nothing, only the files of a path being added,
+      # but the last point stands: off here as well.
+      nix.settings.auto-optimise-store = lib.mkForce false;
 
       # No scheduled collection either, for the same reason. The collector
       # treats every entry in /nix/store that the guest's database does not
