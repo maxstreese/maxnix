@@ -85,7 +85,7 @@ credentials from there. No credential is in this repo, and none ever should be.
 | shell | Dux Modular Shell (bar, launcher, notifications, power menu) |
 | greeter | DMS Greeter (Quickshell UI hosted in niri) |
 | terminal | ghostty, opened through its D-Bus-activated systemd service |
-| browser | Firefox, 1Password and Vimium preinstalled by policy, default for links |
+| browser | Firefox, with 1Password, Vimium and uBlock Origin preinstalled by policy and allowed in private windows too; default for links |
 | apps | Spotify, Slack, Discord, Claude Code, Claude Desktop — each signs in once via the browser |
 | Claude Code's MCP servers | `grafana-local` (this machine's Prometheus, Loki, Tempo and dashboards), `grafana-work` (the same mcp-grafana against the employer's Grafana, address and token from sops, on `t14s` only) and `nixos` (mcp-nixos: options and packages from the public NixOS indexes), declared in `home/max/core/claude.nix` |
 | Claude Code's own configuration | my git rule (`~/.claude/rules/git.md`), the `/commit` skill, the status line, and settings: the commit trailer, fullscreen TUI, no idle compaction, transcripts kept ten years instead of 30 days, the duckdb-skills plugin. In `home/max/core/claude.nix` and `home/max/core/claude/`; `settings.json` stays writable and only declared keys are reset at activation |

@@ -286,12 +286,15 @@ in
           # Steam is a system module, not a package: without the 32-bit
           # graphics stack it installs but cannot draw.
           machine.succeed("test -e /run/opengl-driver-32/lib")
-          # Vimium alongside 1Password, both force-installed by policy. Run
-          # as max: firefox lives in the user profile, so root cannot resolve
-          # it, and the policy file sits beside the binary in the store.
+          # Vimium and uBlock Origin alongside 1Password, all force-installed
+          # by policy and all three allowed in private windows. Run as max:
+          # firefox lives in the user profile, so root cannot resolve it, and
+          # the policy file sits beside the binary in the store.
           machine.succeed(
-              "su - max -c 'grep -q vimium-ff "
-              "\"$(dirname \"$(readlink -f \"$(command -v firefox)\")\")\"/../lib/firefox/distribution/policies.json'"
+              "su - max -c '"
+              "p=\"$(dirname \"$(readlink -f \"$(command -v firefox)\")\")\"/../lib/firefox/distribution/policies.json; "
+              "grep -q vimium-ff \"$p\" && grep -q ublock-origin \"$p\" && "
+              "test \"$(grep -o private_browsing.:true \"$p\" | wc -l)\" = 3'"
           )
           # The extension only ever connects if the wrapped Firefox's real
           # executable name is on 1Password's allow-list. Asserting the file's
