@@ -265,6 +265,22 @@ start is not a loss: it is the empty head block opened at shutdown, and a WAL
 block writes its `meta.json` only once it holds a trace. The suite allows that
 line and no other replay failure.
 
+**`increase()` over Claude Code's counters loses every session's first
+sample.** Each session exports its own series (`session_id` is a label), and
+a series starts at its first exported value, not at zero, so `increase()` has
+nothing to subtract it from. `claude_code_session_count_total` is 1 from its
+first sample to its last, so its `increase()` is always 0: the dashboard
+showed 0 sessions on a day when 35 had started. The other counters lose what
+each session had accumulated at its first export: over the same 24 h,
+`increase()` gave $67.54 where the `api_request` events in Loki sum to $77.01,
+and 1,089 changed lines where the series hold 2,136; tokens were 3 % low
+(measured on `t14s`, 2026-11-30). Adding `first_over_time()` of the series
+born in the window repairs lines, but overshoots cost and tokens ($80.13).
+So the dashboard takes cost and tokens from the events
+(`sum_over_time(… | event_name="api_request" | unwrap cost_usd [24h])`),
+counts sessions as series that appeared in the window, and uses the
+`first_over_time()` correction only for lines changed, which no event carries.
+
 **`claude -p` traces have no interaction span.** Interactive sessions root each
 prompt in `claude_code.interaction`, with model requests and tool calls under
 it; a `claude -p` run's trace is a bare `claude_code.llm_request` (measured
