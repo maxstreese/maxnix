@@ -40,15 +40,6 @@ let
       inherit (pins.${name}) version hash;
     };
 
-  # nixpkgs' trino client fails its own build at the pinned revision, so it
-  # is not in the binary cache. The newer pythonMetadataCheckPhase looks the
-  # distribution up by pname, "trino-python-client", while the package calls
-  # itself "trino" — a naming mismatch, not a broken client. Skip that one
-  # check; drop this once nixpkgs fixes the package.
-  trino-python-client = py.trino-python-client.overridePythonAttrs {
-    dontCheckPythonMetadata = true;
-  };
-
   harlequin-trino = py.buildPythonPackage {
     pname = "harlequin-trino";
     inherit (pins.harlequin_trino) version;
@@ -59,7 +50,7 @@ let
     build-system = [ py.poetry-core ];
 
     dependencies = [
-      trino-python-client
+      py.trino-python-client
       py.google-auth
       py.numpy
     ];

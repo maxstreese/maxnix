@@ -70,26 +70,6 @@ check = { nix = '''
 ''' }
 
 [[entry]]
-id = "trino-client-metadata"
-title = "Use nixpkgs' trino client unmodified"
-workaround = "home/max/core/harlequin.nix: trino-python-client with dontCheckPythonMetadata"
-then = "Drop the override and use py.trino-python-client directly"
-# nixpkgs' package fails its own build, which is why it is missing from the
-# binary cache. Hydra caches it once that is fixed, so its presence there is
-# the signal. "is not valid" is how nix says the cache lacks it; any other
-# failure is a real error, not a "still blocked".
-check = { command = '''
-  out=$(nix eval --raw .#nixosConfigurations.t14s.pkgs.python3Packages.trino-python-client.outPath 2>/dev/null) || exit 2
-  if err=$(nix path-info --store https://cache.nixos.org "$out" 2>&1 >/dev/null); then
-    echo "in cache.nixos.org, so it builds: $out"; exit 0
-  fi
-  case $err in
-    *"is not valid"*) echo "not in cache.nixos.org, so nixpkgs still fails to build it"; exit 1 ;;
-  esac
-  echo "$err" >&2; exit 2
-''' }
-
-[[entry]]
 id = "quickshell-notification-activation"
 title = "Let a click on a notification focus its window without loosening niri"
 upstream = "https://github.com/quickshell-mirror/quickshell/pull/1351"
