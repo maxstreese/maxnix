@@ -24,11 +24,11 @@
             "uid": "loki"
           },
           "refId": "A",
-          "expr": "sum(sum_over_time({service_name=\"claude-code\"} | event_name=\"api_request\" | unwrap cost_usd | __error__=\"\" [24h]))",
+          "expr": "sum(sum_over_time({service_name=\"claude-code\"} | event_name=\"api_request\" | unwrap cost_usd | __error__=\"\" [$__range]))",
           "queryType": "instant"
         }
       ],
-      "title": "Cost, last 24h",
+      "title": "Cost",
       "type": "stat"
     },
     {
@@ -55,11 +55,11 @@
             "uid": "loki"
           },
           "refId": "A",
-          "expr": "sum(sum_over_time({service_name=\"claude-code\"} | event_name=\"api_request\" | unwrap input_tokens | __error__=\"\" [24h])) + sum(sum_over_time({service_name=\"claude-code\"} | event_name=\"api_request\" | unwrap output_tokens | __error__=\"\" [24h])) + sum(sum_over_time({service_name=\"claude-code\"} | event_name=\"api_request\" | unwrap cache_read_tokens | __error__=\"\" [24h])) + sum(sum_over_time({service_name=\"claude-code\"} | event_name=\"api_request\" | unwrap cache_creation_tokens | __error__=\"\" [24h]))",
+          "expr": "sum(sum_over_time({service_name=\"claude-code\"} | event_name=\"api_request\" | unwrap input_tokens | __error__=\"\" [$__range])) + sum(sum_over_time({service_name=\"claude-code\"} | event_name=\"api_request\" | unwrap output_tokens | __error__=\"\" [$__range])) + sum(sum_over_time({service_name=\"claude-code\"} | event_name=\"api_request\" | unwrap cache_read_tokens | __error__=\"\" [$__range])) + sum(sum_over_time({service_name=\"claude-code\"} | event_name=\"api_request\" | unwrap cache_creation_tokens | __error__=\"\" [$__range]))",
           "queryType": "instant"
         }
       ],
-      "title": "Tokens, last 24h",
+      "title": "Tokens",
       "type": "stat"
     },
     {
@@ -85,12 +85,12 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "count(last_over_time({__name__=~\"claude_code_session_count.*\"}[24h]) unless {__name__=~\"claude_code_session_count.*\"} offset 24h) or vector(0)",
+          "expr": "count(last_over_time({__name__=~\"claude_code_session_count.*\"}[$__range]) unless {__name__=~\"claude_code_session_count.*\"} offset $__range) or vector(0)",
           "instant": true,
           "refId": "A"
         }
       ],
-      "title": "Sessions started, last 24h",
+      "title": "Sessions started",
       "type": "stat"
     },
     {
@@ -116,12 +116,12 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "round(sum(increase({__name__=~\"claude_code_lines_of_code_count.*\"}[24h])) + (sum(first_over_time({__name__=~\"claude_code_lines_of_code_count.*\"}[24h]) unless {__name__=~\"claude_code_lines_of_code_count.*\"} offset 24h) or vector(0))) or vector(0)",
+          "expr": "round(sum(increase({__name__=~\"claude_code_lines_of_code_count.*\"}[$__range])) + (sum(first_over_time({__name__=~\"claude_code_lines_of_code_count.*\"}[$__range]) unless {__name__=~\"claude_code_lines_of_code_count.*\"} offset $__range) or vector(0))) or vector(0)",
           "instant": true,
           "refId": "A"
         }
       ],
-      "title": "Lines changed, last 24h",
+      "title": "Lines changed",
       "type": "stat"
     },
     {
@@ -189,7 +189,8 @@
         }
       ],
       "title": "Tokens by type",
-      "type": "timeseries"
+      "type": "timeseries",
+      "maxDataPoints": 96
     },
     {
       "datasource": {
@@ -229,7 +230,8 @@
         }
       ],
       "title": "Cost by model",
-      "type": "timeseries"
+      "type": "timeseries",
+      "maxDataPoints": 96
     },
     {
       "datasource": {

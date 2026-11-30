@@ -970,6 +970,11 @@ in
 
         limits_config = {
           retention_period = cfg.logsRetention;
+          # Loki refuses a query spanning more than 30 d 1 h by default,
+          # and the Claude Code dashboard sums cost and tokens from events
+          # over whatever range is selected (2026-11-30). Everything kept
+          # may be asked for; a year in one query is slow, not refused.
+          max_query_length = cfg.logsRetention;
           # What the OTLP endpoint stores log attributes in.
           allow_structured_metadata = true;
           volume_enabled = true;
