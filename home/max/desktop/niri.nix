@@ -196,12 +196,6 @@ in
         "Mod+Ctrl+Page_Down".move-column-to-workspace-down = { };
         "Mod+Ctrl+Page_Up".move-column-to-workspace-up = { };
 
-        # Back to the window that had focus before this one, wherever it is:
-        # the bind for going to and fro between two things. Unbound upstream,
-        # where Mod+Tab is the previous *workspace*; Alt+Tab remains niri's
-        # recent-windows switcher for anything further back.
-        "Mod+Tab".focus-window-previous = { };
-
         # Sizing, and the two floating/tiling escape hatches.
         "Mod+R".switch-preset-column-width = { };
         "Mod+F".maximize-column = { };
@@ -393,6 +387,34 @@ in
       # Client-side decorations off: niri draws its own focus ring, and CSD
       # title bars waste a row in a tiling layout.
       prefer-no-csd = { };
+
+      # ── Mod+Tab stays on the workspace, Alt+Tab goes everywhere ────────
+      #
+      # niri's recent-windows switcher, on both keys by default and over all
+      # windows on both. With a workspace per task, the one under the left
+      # hand's Mod should not throw you into another task: Mod+Tab cycles
+      # the windows of this workspace, Alt+Tab all of them (2026-11-30).
+      # Inside the open switcher, A, W and O still change the scope.
+      #
+      # Mod+Tab was `focus-window-previous` in the normal binds for a few
+      # hours of that day, on the wrong belief that upstream leaves the key to
+      # the previous workspace; a normal bind outranks these, so it had
+      # silently replaced the switcher.
+      #
+      # A `binds` section replaces every default, hence Alt+Tab restated.
+      # Upstream's same-application pair on Mod/Alt+grave is left out: grave
+      # is not at the unshifted level on `de` (see the rule above the binds).
+      recent-windows = {
+        binds = {
+          "Alt+Tab".next-window._props.scope = "all";
+          "Alt+Shift+Tab".previous-window._props.scope = "all";
+          "Mod+Tab".next-window._props.scope = "workspace";
+          "Mod+Shift+Tab".previous-window._props.scope = "workspace";
+        };
+        # The selection's outline, rounded like the windows it surrounds;
+        # its colours come with the include below.
+        highlight.corner-radius = 16;
+      };
 
       # ── The focus ring, in the shell's look ────────────────────────────
       #
