@@ -16,7 +16,8 @@
 #   ./secrets.yaml        admin, vm, metal: what both machines use — Fleet,
 #                         Harlequin, the Drive client and token, the VM's
 #                         restic password, the logins the employer's
-#                         build needs, the employer's Grafana
+#                         build needs, the employer's Grafana and
+#                         AWS config
 #   ./secrets-metal.yaml  admin, metal: what the VM must not read — the
 #                         login password and metal's restic password
 #
@@ -101,6 +102,26 @@
 #       once per name in maxnix.dev.containerRegistries
 #   grafana-work-url, grafana-work-token
 #       the URL whole, scheme included, as mcp-grafana's GRAFANA_URL
+#   aws-config
+#       the whole of ~/.aws/config, from a multi-line field
+#
+# ── One value, or a whole file ───────────────────────────────────────────
+#
+# Most of what is here for the employer is not secret in the security
+# sense: a host, an account id, a role name. It is encrypted because the
+# repo is public and says nothing about what the employer runs. For such
+# configuration the rule since 2026-11-30 is: a file whose shape tells a
+# reader nothing, and which may gain entries, goes in whole, as one secret
+# linked into place (aws-config). One declaration, and a new entry is an
+# edit in 1Password and a secret-set run, with no change here. A value a
+# program reads on its own, or one that is a real secret by itself, stays a
+# value.
+#
+# The templates below predate that and stay until one of them has to grow:
+# Harlequin's profiles and the container registries are the two that would
+# gain from it, at their next profile or registry. Maven's has one
+# repository, Fleet's is one line, and rclone.conf is my own, its shape
+# worth showing.
 #
 # ── What can never live here ─────────────────────────────────────────────
 #
@@ -111,7 +132,7 @@
 let
   harlequin = config.maxnix.harlequin.profiles;
   backup = config.maxnix.backup;
-  inherit (config.maxnix.dev) mavenCredentials containerRegistries;
+  inherit (config.maxnix.dev) mavenCredentials containerRegistries awsConfig;
   inherit (config.maxnix.claude) grafanaWork;
 
   # The Drive secrets only for an rclone: repository; a local one, as in
@@ -204,6 +225,14 @@ in
           owner = "max";
         })
       )
+      # ~/.aws/config, whole (see "One value, or a whole file" above), read
+      # by the AWS CLI and everything built on its SDKs as max;
+      # ../../home/max/core/dev.nix links it into place.
+      (lib.mkIf awsConfig.enable {
+        aws-config = {
+          owner = "max";
+        };
+      })
       # The employer's Grafana, for Claude Code's grafana-work MCP server
       # (../../home/max/core/claude.nix). Its wrapper reads both files when
       # the server starts, as max, hence the owner. The address is a secret

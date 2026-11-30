@@ -78,6 +78,15 @@
     coursier's ~/.config/coursier/credentials.properties
   '';
 
+  # The employer's AWS: ~/.aws/config, which names the sign-in portal, the
+  # account and the role, and holds no credential (those come from `aws sso
+  # login`). Here for the same reason again; the consumer is
+  # ../../home/max/core/dev.nix, the secret is wired per host
+  # (../../hosts/t14s/secrets.nix).
+  options.maxnix.dev.awsConfig.enable = lib.mkEnableOption ''
+    ~/.aws/config, the whole file as one sops secret
+  '';
+
   # The employer's Grafana as a second MCP server for Claude Code, beside
   # grafana-local. Here for the same reason again; the consumer is
   # ../../home/max/core/claude.nix, the two secrets are wired per host

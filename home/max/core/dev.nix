@@ -6,8 +6,10 @@
 # repo before any user profile exists. Its *configuration* is still user-level,
 # in ./git.nix.
 {
+  config,
   inputs,
   lib,
+  osConfig,
   pkgs,
   ...
 }:
@@ -122,6 +124,22 @@
     export GODEBUG=netdns=go
   '';
 
+  # ~/.aws/config for the employer's AWS: the sign-in portal, the account
+  # and the role, no credential. It is a sops secret all the same, whole,
+  # because the repo is public and does not say what the employer runs
+  # (../../../hosts/t14s/secrets.nix, "One value, or a whole file"). Linked,
+  # so read-only: a profile changes in 1Password and with `nix run
+  # .#secret-set`, not with `aws configure`. The CLI never needs to write
+  # it; its tokens go to ~/.aws/sso/cache and ~/.aws/cli/cache.
+  #
+  # ~/.kube/config is deliberately not declared. `aws eks update-kubeconfig`
+  # writes it and kubectx changes it at every switch, so a linked copy would
+  # fight both; it holds no credential either, since kubectl asks `aws eks
+  # get-token` each time. Written once by hand, it stays on /home.
+  home.file.".aws/config" = lib.mkIf osConfig.maxnix.dev.awsConfig.enable {
+    source = config.lib.file.mkOutOfStoreSymlink osConfig.sops.secrets.aws-config.path;
+  };
+
   home.packages = with pkgs; [
     # duckdb brings the `duckdb` CLI; the library rides along for anything
     # that links it. No server to run — it is in-process by design.
@@ -129,12 +147,9 @@
 
     kubectl
 
-    # awscli2, the v2 line. Home Manager has a programs.awscli module for
-    # ~/.aws/config and credentials, deliberately unused: there are no
-    # profiles to declare yet, and when there are, its own advice is to use
-    # `credential_process` to pull them from a password manager at runtime
-    # rather than write them down — which is what ../../../modules/desktop/
-    # onepassword.nix already provides.
+    # awscli2, the v2 line; version 1 cannot do the SSO sign-in. Its
+    # config is linked in above. There are no credentials to declare: `aws
+    # sso login` gets short-lived ones and keeps them in ~/.aws/sso/cache.
     awscli2
 
     # steampipe queries APIs as if they were Postgres tables. It embeds its

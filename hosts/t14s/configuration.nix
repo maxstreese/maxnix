@@ -64,7 +64,8 @@
   # enrolled with the employer's server as agreed with IT (2026-09-29), with
   # its tray app; Harlequin's connection profiles; the logins the employer's
   # build needs, for a Maven repository and two container registries
-  # (../../home/max/core/credentials.nix); the employer's Grafana for Claude
+  # (../../home/max/core/credentials.nix); the AWS CLI's config
+  # (../../home/max/core/dev.nix); the employer's Grafana for Claude
   # Code (../../home/max/core/claude.nix); and the nightly backup to Drive,
   # into rclone:gdrive:maxnix-backup. Each needs the machine's key, which
   # metal gets on install day and the VM already has (./vm.nix, which also
@@ -78,6 +79,7 @@
     "primary"
     "secondary"
   ];
+  maxnix.dev.awsConfig.enable = true;
   maxnix.claude.grafanaWork.enable = true;
   maxnix.backup.enable = true;
 

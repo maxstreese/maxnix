@@ -1280,6 +1280,21 @@ The service account is an Admin there, by choice (2026-11-30), and the
 server keeps its write tools: what an agent changes through it, other people
 see. It answers only where the employer's network is reachable.
 
+Most of those work values are not secrets in the security sense: a host, an
+account id, a role name. They are encrypted because this repo is public and
+says nothing about what the employer runs. So that it does not cost a
+declaration and a template per value, the rule since 2026-11-30 is: **a file
+of work configuration whose shape tells a reader nothing goes in whole**, as
+one secret linked into place. `~/.aws/config` is the first
+(`maxnix.dev.awsConfig`, secret `aws-config`, linked by
+`home/max/core/dev.nix`): it holds no credential, since `aws sso login` gets
+short-lived ones, and a new profile is an edit in 1Password and a
+`secret-set` run. Harlequin's profiles and the container registries would
+gain from the same at their next entry and stay templates until then.
+`~/.kube/config` is not declared at all: `aws eks update-kubeconfig` writes
+it and `kubectx` changes it at every switch, it holds no credential, and it
+stays on `/home`.
+
 `nix run .#secret-set -- <name> <op-reference>` puts one value from 1Password
 into whichever of the two files the machine reads it from (with `--host
 z690-wsl` first, into the WSL host's own `hosts/z690-wsl/secrets.yaml`): only names the machine declares, nothing written if
@@ -1457,7 +1472,10 @@ After:
     in the VM). Then
     `twingate setup`; the 1Password app; the calendar accounts (see
     "Calendar accounts are added by hand"); Fleet enrolls and the backup
-    runs by themselves — check both.
+    runs by themselves — check both. For work: `aws sso login`, then the
+    kubeconfig, by the page "How to Access EKS" in the employer's
+    Confluence (its commands name the clusters, so they are not repeated
+    here).
 12. What only the hardware shows: brightness (`acpi_backlight=native` if it
     does not work), suspend, that a closed lid comes back to the lock screen
     and not to the session, that locking the screen locks a signed-in
