@@ -542,6 +542,37 @@ let
         remote_write = [ { url = "${prometheusUrl}/api/v1/write"; } ];
       };
       registry.external_labels.source = "tempo";
+      # Tempo's default buckets stop at 16.384 s, sized for web requests.
+      # Over 24 h on t14s, 47 % of claude_code.interaction spans and 5–7 % of
+      # model requests and tool calls ran longer, so the dashboard's p95 read
+      # exactly 16.384 s for four of five spans: the top bucket's edge, not a
+      # measurement (2026-11-30). The same doubling carried on to ~70 min;
+      # the list replaces the default, hence all of it. Eight more series per
+      # span name.
+      processor.span_metrics.histogram_buckets = [
+        0.002
+        0.004
+        0.008
+        0.016
+        0.032
+        0.064
+        0.128
+        0.256
+        0.512
+        1.024
+        2.048
+        4.096
+        8.192
+        16.384
+        32.768
+        65.536
+        131.072
+        262.144
+        524.288
+        1048.576
+        2097.152
+        4194.304
+      ];
     };
     overrides.defaults = {
       metrics_generator.processors = [ "span-metrics" ];
