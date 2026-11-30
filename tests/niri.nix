@@ -325,6 +325,11 @@ in
               " | tr '\\0' '\\n' | sort -u")
           assert '"lockBeforeSuspend":true' in policy, policy
           assert '"loginctlLockIntegration":true' in policy, policy
+          # The idle lock: `dms run` drops keys it does not count as lock
+          # settings, with a warning nobody reads, so these arriving is the
+          # part worth asserting.
+          assert '"acLockTimeout":900' in policy, policy
+          assert '"batteryLockTimeout":900' in policy, policy
 
           # ../home/max/desktop/lock.nix. The hint is what DMS sets once the
           # lock surface is secure, so waiting for it is waiting for a lock

@@ -40,6 +40,17 @@
   #                            locks, and DMS reports the lock to logind as
   #                            LockedHint, which is what
   #                            ../../home/max/desktop/lock.nix listens for.
+  #   acLockTimeout            0 by default, which is never: the screen locked
+  #   batteryLockTimeout       before a suspend and on Mod+Alt+L, and a machine
+  #                            left open and awake stayed unlocked for good
+  #                            (found 2026-11-30, when the employer's Fleet
+  #                            policy "Screen lock after 15 minutes or less"
+  #                            failed and turned out to be right). 900 s,
+  #                            that policy's limit, on mains and on battery.
+  #                            Managed and not merely set, so the Power &
+  #                            Sleep tab cannot put it back to never, and a
+  #                            root-owned file is what a compliance check can
+  #                            trust.
   #
   # Not testable in a VM, where every sleep verb is refused
   # (../../hosts/t14s/vm.nix): whether the lid really waits for the lock is
@@ -50,6 +61,8 @@
     lock_settings = {
       lockBeforeSuspend = true;
       loginctlLockIntegration = true;
+      acLockTimeout = 900;
+      batteryLockTimeout = 900;
     };
   };
 }
