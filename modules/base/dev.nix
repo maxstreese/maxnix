@@ -87,6 +87,14 @@
     ~/.aws/config, the whole file as one sops secret
   '';
 
+  # And the kubeconfig for the employer's clusters: endpoints, CA
+  # certificates and context names, no credential either (kubectl asks `aws
+  # eks get-token` each time). Same consumer, same wiring.
+  options.maxnix.dev.kubeConfig.enable = lib.mkEnableOption ''
+    ~/.kube/config, the whole file as one sops secret, copied into place at
+    activation so kubectx and kubens can still write to it
+  '';
+
   # The employer's Grafana as a second MCP server for Claude Code, beside
   # grafana-local. Here for the same reason again; the consumer is
   # ../../home/max/core/claude.nix, the two secrets are wired per host

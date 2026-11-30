@@ -16,8 +16,8 @@
 #   ./secrets.yaml        admin, vm, metal: what both machines use — Fleet,
 #                         Harlequin, the Drive client and token, the VM's
 #                         restic password, the logins the employer's
-#                         build needs, the employer's Grafana and
-#                         AWS config
+#                         build needs, the employer's Grafana, AWS
+#                         config and kubeconfig
 #   ./secrets-metal.yaml  admin, metal: what the VM must not read — the
 #                         login password and metal's restic password
 #
@@ -104,6 +104,10 @@
 #       the URL whole, scheme included, as mcp-grafana's GRAFANA_URL
 #   aws-config
 #       the whole of ~/.aws/config, from a multi-line field
+#   kube-config
+#       the whole of ~/.kube/config, likewise: what `aws eks
+#       update-kubeconfig` wrote for each cluster, the contexts renamed and
+#       the current one set to the cluster a rebuild should leave selected
 #
 # ── One value, or a whole file ───────────────────────────────────────────
 #
@@ -112,10 +116,10 @@
 # repo is public and says nothing about what the employer runs. For such
 # configuration the rule since 2026-11-30 is: a file whose shape tells a
 # reader nothing, and which may gain entries, goes in whole, as one secret
-# linked into place (aws-config). One declaration, and a new entry is an
-# edit in 1Password and a secret-set run, with no change here. A value a
-# program reads on its own, or one that is a real secret by itself, stays a
-# value.
+# linked into place (aws-config), or copied into place where its own tools
+# write to it (kube-config). One declaration, and a new entry is an edit in
+# 1Password and a secret-set run, with no change here. A value a program
+# reads on its own, or one that is a real secret by itself, stays a value.
 #
 # The templates below predate that and stay until one of them has to grow:
 # Harlequin's profiles and the container registries are the two that would
@@ -132,7 +136,12 @@
 let
   harlequin = config.maxnix.harlequin.profiles;
   backup = config.maxnix.backup;
-  inherit (config.maxnix.dev) mavenCredentials containerRegistries awsConfig;
+  inherit (config.maxnix.dev)
+    mavenCredentials
+    containerRegistries
+    awsConfig
+    kubeConfig
+    ;
   inherit (config.maxnix.claude) grafanaWork;
 
   # The Drive secrets only for an rclone: repository; a local one, as in
@@ -230,6 +239,13 @@ in
       # ../../home/max/core/dev.nix links it into place.
       (lib.mkIf awsConfig.enable {
         aws-config = {
+          owner = "max";
+        };
+      })
+      # ~/.kube/config, whole as well; ../../home/max/core/dev.nix copies it
+      # into place at activation, as max.
+      (lib.mkIf kubeConfig.enable {
+        kube-config = {
           owner = "max";
         };
       })

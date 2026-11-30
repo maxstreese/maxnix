@@ -131,14 +131,36 @@
   # so read-only: a profile changes in 1Password and with `nix run
   # .#secret-set`, not with `aws configure`. The CLI never needs to write
   # it; its tokens go to ~/.aws/sso/cache and ~/.aws/cli/cache.
-  #
-  # ~/.kube/config is deliberately not declared. `aws eks update-kubeconfig`
-  # writes it and kubectx changes it at every switch, so a linked copy would
-  # fight both; it holds no credential either, since kubectl asks `aws eks
-  # get-token` each time. Written once by hand, it stays on /home.
   home.file.".aws/config" = lib.mkIf osConfig.maxnix.dev.awsConfig.enable {
     source = config.lib.file.mkOutOfStoreSymlink osConfig.sops.secrets.aws-config.path;
   };
+
+  # ~/.kube/config for the employer's clusters, a whole sops secret for the
+  # same reason: endpoints, CA certificates and context names, and no
+  # credential, since kubectl asks `aws eks get-token` each time.
+  #
+  # Copied, not linked. kubectx writes the current context into this file
+  # and kubens a context's namespace, and both fail on a read-only one. So
+  # every activation puts the declared file back, writable: a new machine
+  # has its contexts from the first boot, and a rebuild returns the current
+  # context and the namespaces to what is declared. That reset is wanted,
+  # not just tolerated: with the integration cluster declared as current, a
+  # rebuild never leaves a shell pointed at production. A context added by
+  # hand is gone at the next rebuild; it belongs in the secret.
+  #
+  # The stored file goes stale only if a cluster's endpoint or CA changes:
+  # run `aws eks update-kubeconfig` again, put the result in 1Password, then
+  # `nix run .#secret-set`.
+  home.activation.kubeConfig = lib.mkIf osConfig.maxnix.dev.kubeConfig.enable (
+    lib.hm.dag.entryAfter [ "writeBoundary" ] ''
+      if [ -r ${osConfig.sops.secrets.kube-config.path} ]; then
+        run ${pkgs.coreutils}/bin/install -D -m 600 \
+          ${osConfig.sops.secrets.kube-config.path} "$HOME/.kube/config"
+      else
+        warnEcho "no ${osConfig.sops.secrets.kube-config.path}; ~/.kube/config left as it is"
+      fi
+    ''
+  );
 
   home.packages = with pkgs; [
     # duckdb brings the `duckdb` CLI; the library rides along for anything
