@@ -1,5 +1,5 @@
 # The user layer, the part every machine gets: shell, git, the dev
-# tools, Harlequin, the build's logins and Claude Code. Imported by the base role
+# tools, Harlequin, yazi, the build's logins and Claude Code. Imported by the base role
 # (../../../modules/base/default.nix); the desktop half is ../desktop.
 #
 # Home Manager runs the same module system as the rest of this repo, scoped to
@@ -22,6 +22,7 @@
     ./aoe.nix
     ./tmux.nix
     ./neovim.nix
+    ./yazi.nix
     ./claude.nix
   ];
 

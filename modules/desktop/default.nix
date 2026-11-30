@@ -9,6 +9,7 @@
     ./boot-console.nix
     ./lock-screen.nix
     ./niri.nix
+    ./nautilus.nix
     ../gui
     ./onepassword-firefox.nix
     ./gpu-check.nix

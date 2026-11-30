@@ -7,9 +7,11 @@
   programs.niri = {
     enable = true;
 
-    # Upstream pulls in Nautilus purely to back the portal's file chooser.
-    # That is a lot of GNOME for one dialog; the GTK file chooser serves. Flip
-    # to true if a file picker misbehaves.
-    useNautilus = false;
+    # The portal's file chooser is Nautilus, upstream's default. It was the
+    # GTK chooser until 2026-11-30, when pulling in Nautilus for one dialog
+    # was a lot of GNOME; since then Nautilus is installed as the file
+    # manager anyway (./nautilus.nix), so the picker is the same program.
+    # False goes back to the GTK one.
+    useNautilus = true;
   };
 }
