@@ -15,6 +15,7 @@
 # being "niri config", the two never collide.
 {
   config,
+  lib,
   osConfig,
   pkgs,
   ...
@@ -96,6 +97,20 @@ let
       }
     ]) (builtins.genList (i: i + 1) 9)
   );
+
+  # Fills a named workspace with its windows (Mod+Shift+1, Mod+Shift+2
+  # below); what goes where, and why a script, is in the script.
+  layout = pkgs.writeShellApplication {
+    name = "niri-layout";
+    runtimeInputs = [
+      pkgs.jq
+      pkgs.procps
+    ];
+    text = ''
+      repo=${lib.escapeShellArg osConfig.maxnix.dev.clonePath}
+    ''
+    + builtins.readFile ./niri-layout.sh;
+  };
 in
 {
   wayland.windowManager.niri = {
@@ -195,6 +210,19 @@ in
         "Mod+Page_Up".focus-workspace-up = { };
         "Mod+Ctrl+Page_Down".move-column-to-workspace-down = { };
         "Mod+Ctrl+Page_Up".move-column-to-workspace-up = { };
+
+        # Fill a named workspace (declared below) with its windows: the
+        # workspace's own number, with Shift. ./niri-layout.sh has the
+        # layouts. On a key and not at login, so a session starts without
+        # Firefox and Slack unless asked.
+        "Mod+Shift+1" = command "Set Up the comms Workspace" [
+          (lib.getExe layout)
+          "comms"
+        ];
+        "Mod+Shift+2" = command "Set Up the maxnix Workspace" [
+          (lib.getExe layout)
+          "maxnix"
+        ];
 
         # Sizing, and the two floating/tiling escape hatches.
         "Mod+R".switch-preset-column-width = { };
@@ -387,6 +415,21 @@ in
       # Client-side decorations off: niri draws its own focus ring, and CSD
       # title bars waste a row in a tiling layout.
       prefer-no-csd = { };
+
+      # ── Two workspaces that are always there ───────────────────────────
+      #
+      # A named workspace exists from the start and stays when empty, at the
+      # top and in this order, so Mod+1 is always comms and Mod+2 always
+      # maxnix, whichever was filled first or not at all; unnamed ones come
+      # and go below them, from Mod+3 (2026-11-30). Only what is open every
+      # day gets one: each takes its slot for good. comms is mail and Slack,
+      # maxnix is work on this repo. Mod+Shift+1 and Mod+Shift+2 fill them.
+      #
+      # `_children` because the nodes repeat and their order is the point.
+      _children = [
+        { workspace._args = [ "comms" ]; }
+        { workspace._args = [ "maxnix" ]; }
+      ];
 
       # ── Mod+Tab stays on the workspace, Alt+Tab goes everywhere ────────
       #
