@@ -14,6 +14,7 @@
 # The Home Manager option sits under wayland.windowManager, so despite both
 # being "niri config", the two never collide.
 {
+  config,
   osConfig,
   pkgs,
   ...
@@ -367,6 +368,44 @@ in
       # Client-side decorations off: niri draws its own focus ring, and CSD
       # title bars waste a row in a tiling layout.
       prefer-no-csd = { };
+
+      # ── The focus ring, in the shell's look ────────────────────────────
+      #
+      # Left alone, niri draws its default ring: 4 px, light blue (#7fc8ff),
+      # square corners, around windows the shell themes in something else
+      # entirely (2026-11-30). Width and corners are fixed choices and stated
+      # here, at the values DMS generates for niri itself (its
+      # ~/.config/niri/dms/layout.kdl: ring 2, radius 16); the colours are
+      # not, and come from the include below.
+      layout.focus-ring.width = 2;
+      # One rule without a `match` applies to every window. Clipping makes
+      # the window's own square corners follow the radius. Without the last
+      # line niri paints the ring as a filled rectangle behind any window
+      # that agreed to server-side decorations, which shows through a
+      # translucent terminal.
+      window-rule = {
+        geometry-corner-radius = 16;
+        clip-to-geometry = true;
+        draw-border-with-background = false;
+      };
     };
+
+    # The ring's colours follow the wallpaper: DMS has matugen write them to
+    # this file whenever the theme changes, and niri watches included files
+    # and reloads. Only the colours are taken from DMS; its layout.kdl would
+    # also set gaps, from a settings file that is not in the repo.
+    #
+    # `optional=true` because the file is DMS's to write: it does not exist in
+    # the build sandbox where the config is validated, nor on a fresh install
+    # until the shell has started once, and a plain include of a missing file
+    # fails the whole config (`niri validate`, 26.04). Missing, niri warns and
+    # keeps its default ring, then picks the file up when it appears. An
+    # absolute path, since config.kdl itself is a symlink into the store.
+    # Its `border` colours switch nothing on: a border section in an included
+    # file does not enable the border (niri's Include docs, "Border special
+    # case").
+    extraConfig = ''
+      include optional=true "${config.xdg.configHome}/niri/dms/colors.kdl"
+    '';
   };
 }
