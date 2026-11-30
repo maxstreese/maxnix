@@ -87,7 +87,7 @@ credentials from there. No credential is in this repo, and none ever should be.
 | terminal | ghostty, opened through its D-Bus-activated systemd service |
 | browser | Firefox, 1Password and Vimium preinstalled by policy, default for links |
 | apps | Spotify, Slack, Discord, Claude Code, Claude Desktop — each signs in once via the browser |
-| Claude Code's MCP servers | `grafana-local` (this machine's Prometheus, Loki, Tempo and dashboards) and `nixos` (mcp-nixos: options and packages from the public NixOS indexes), declared in `home/max/core/claude.nix` |
+| Claude Code's MCP servers | `grafana-local` (this machine's Prometheus, Loki, Tempo and dashboards), `grafana-work` (the same mcp-grafana against the employer's Grafana, address and token from sops, on `t14s` only) and `nixos` (mcp-nixos: options and packages from the public NixOS indexes), declared in `home/max/core/claude.nix` |
 | Claude Code's own configuration | my git rule (`~/.claude/rules/git.md`), the `/commit` skill, the status line, and settings: the commit trailer, fullscreen TUI, no idle compaction, transcripts kept ten years instead of 30 days, the duckdb-skills plugin. In `home/max/core/claude.nix` and `home/max/core/claude/`; `settings.json` stays writable and only declared keys are reset at activation |
 | games | Steam, as a system module: it needs the 32-bit graphics stack and controller udev rules |
 | vpn | Twingate, as a system daemon; `twingate setup` once, then `twingate start`. Until then the unit sits in `failed`, by design |
@@ -1269,6 +1269,16 @@ go by names of our own (`primary`, `secondary`), so the repo shows neither
 the values nor what the employer runs. In sops rather than fetched from
 1Password at use because their readers cannot wait for a prompt: build
 daemons, an IDE's build server, Testcontainers.
+
+One more for work is in `home/max/core/claude.nix`: the **address and
+service-account token of the employer's Grafana**, for Claude Code's
+`grafana-work` MCP server (`maxnix.claude.grafanaWork`, on for `t14s`). Its
+wrapper reads both from `/run/secrets` when the server starts, so the store
+holds only their paths. In sops for the same reason as the logins: the
+server starts with every Claude Code session and cannot wait for a prompt.
+The service account is an Admin there, by choice (2026-11-30), and the
+server keeps its write tools: what an agent changes through it, other people
+see. It answers only where the employer's network is reachable.
 
 `nix run .#secret-set -- <name> <op-reference>` puts one value from 1Password
 into whichever of the two files the machine reads it from (with `--host

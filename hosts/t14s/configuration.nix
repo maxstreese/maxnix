@@ -64,7 +64,8 @@
   # enrolled with the employer's server as agreed with IT (2026-09-29), with
   # its tray app; Harlequin's connection profiles; the logins the employer's
   # build needs, for a Maven repository and two container registries
-  # (../../home/max/core/credentials.nix); and the nightly backup to Drive,
+  # (../../home/max/core/credentials.nix); the employer's Grafana for Claude
+  # Code (../../home/max/core/claude.nix); and the nightly backup to Drive,
   # into rclone:gdrive:maxnix-backup. Each needs the machine's key, which
   # metal gets on install day and the VM already has (./vm.nix, which also
   # gives the VM a backup folder of its own). The test nodes hold no key and
@@ -77,6 +78,7 @@
     "primary"
     "secondary"
   ];
+  maxnix.claude.grafanaWork.enable = true;
   maxnix.backup.enable = true;
 
   # Swap in RAM, compressed: pages that sit unused are packed with zstd

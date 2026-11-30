@@ -78,6 +78,15 @@
     coursier's ~/.config/coursier/credentials.properties
   '';
 
+  # The employer's Grafana as a second MCP server for Claude Code, beside
+  # grafana-local. Here for the same reason again; the consumer is
+  # ../../home/max/core/claude.nix, the two secrets are wired per host
+  # (../../hosts/t14s/secrets.nix).
+  options.maxnix.claude.grafanaWork.enable = lib.mkEnableOption ''
+    `grafana-work`, mcp-grafana against the employer's Grafana, its address
+    and service-account token read from sops when the server starts
+  '';
+
   options.maxnix.dev.containerRegistries = lib.mkOption {
     type = lib.types.listOf lib.types.str;
     default = [ ];

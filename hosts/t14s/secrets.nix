@@ -16,7 +16,7 @@
 #   ./secrets.yaml        admin, vm, metal: what both machines use — Fleet,
 #                         Harlequin, the Drive client and token, the VM's
 #                         restic password, the logins the employer's
-#                         build needs
+#                         build needs, the employer's Grafana
 #   ./secrets-metal.yaml  admin, metal: what the VM must not read — the
 #                         login password and metal's restic password
 #
@@ -99,6 +99,8 @@
 #   maven-host, maven-user, maven-password
 #   registry-<name>-host, registry-<name>-user, registry-<name>-password
 #       once per name in maxnix.dev.containerRegistries
+#   grafana-work-url, grafana-work-token
+#       the URL whole, scheme included, as mcp-grafana's GRAFANA_URL
 #
 # ── What can never live here ─────────────────────────────────────────────
 #
@@ -110,6 +112,7 @@ let
   harlequin = config.maxnix.harlequin.profiles;
   backup = config.maxnix.backup;
   inherit (config.maxnix.dev) mavenCredentials containerRegistries;
+  inherit (config.maxnix.claude) grafanaWork;
 
   # The Drive secrets only for an rclone: repository; a local one, as in
   # checks.metal-boots, needs the password alone.
@@ -201,6 +204,18 @@ in
           owner = "max";
         })
       )
+      # The employer's Grafana, for Claude Code's grafana-work MCP server
+      # (../../home/max/core/claude.nix). Its wrapper reads both files when
+      # the server starts, as max, hence the owner. The address is a secret
+      # like the token, so the repo does not say whose Grafana it is.
+      (lib.mkIf grafanaWork.enable {
+        grafana-work-url = {
+          owner = "max";
+        };
+        grafana-work-token = {
+          owner = "max";
+        };
+      })
       (lib.mkIf backup.enable {
         ${resticPassword} = if metal.enable then fromMetal else { };
       })

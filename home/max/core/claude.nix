@@ -1,5 +1,6 @@
 # Claude Code, and what ties it to this machine: telemetry into the local
-# observability stack, its MCP servers, grafana-local and nixos, and my own
+# observability stack, its MCP servers, grafana-local, grafana-work and
+# nixos, and my own
 # rule, skill, status line and settings (./claude).
 #
 # Unfree: the allow-list entry is in ../../../modules/base/default.nix, next to
@@ -58,9 +59,10 @@ let
   # is an Editor's, so the agent can build dashboards to iterate on before
   # grafana-capture puts them in the repo (modules/base/observability,
   # grafana-mcp-token, for why Editor and not more). A separate server from
-  # any other Grafana MCP already configured (a work one, say), named
-  # grafana-local (plugin:hm:grafana-local in Claude Code, see below). Its token is issued by the machine and readable only by
-  # this user; see grafana-mcp-token in modules/base/observability.
+  # the employer's Grafana below, hence the name grafana-local
+  # (plugin:hm:grafana-local in Claude Code, see below). Its token is issued
+  # by the machine and readable only by this user; see grafana-mcp-token in
+  # modules/base/observability.
   grafanaLocalMcp = pkgs.writeShellApplication {
     name = "grafana-local-mcp";
     runtimeInputs = [ pkgs.mcp-grafana ];
@@ -69,6 +71,30 @@ let
       # modules/base/observability).
       export GRAFANA_URL=http://localhost:3000
       export GRAFANA_SERVICE_ACCOUNT_TOKEN_FILE=${observability.mcpTokenFile}
+      exec mcp-grafana "$@"
+    '';
+  };
+
+  # The same mcp-grafana against the employer's Grafana, as it was set up by
+  # hand on the Ubuntu host. Where that Grafana is and the service account's
+  # token are sops secrets (../../../hosts/t14s/secrets.nix), read from
+  # /run/secrets when the server starts: only their paths are in the store,
+  # and the repo, which is public, does not say whose Grafana it is.
+  #
+  # Write tools on, unlike a cautious default would have it: the service
+  # account is an Admin there, by choice (2026-11-30), so an agent can change
+  # dashboards, alert rules and silences that other people rely on. Told
+  # apart from the local one by name, grafana-work.
+  #
+  # It answers only where the employer's network is reachable; without it
+  # the server starts and every call fails.
+  grafanaWorkMcp = pkgs.writeShellApplication {
+    name = "grafana-work-mcp";
+    runtimeInputs = [ pkgs.mcp-grafana ];
+    text = ''
+      GRAFANA_URL=$(cat ${osConfig.sops.secrets.grafana-work-url.path})
+      export GRAFANA_URL
+      export GRAFANA_SERVICE_ACCOUNT_TOKEN_FILE=${osConfig.sops.secrets.grafana-work-token.path}
       exec mcp-grafana "$@"
     '';
   };
@@ -165,6 +191,9 @@ in
     mcpServers = lib.mkMerge [
       (lib.mkIf observability.enable {
         grafana-local.command = lib.getExe grafanaLocalMcp;
+      })
+      (lib.mkIf osConfig.maxnix.claude.grafanaWork.enable {
+        grafana-work.command = lib.getExe grafanaWorkMcp;
       })
 
       # mcp-nixos: NixOS options, nixpkgs packages and versions, Home Manager
