@@ -105,13 +105,67 @@
     settings.updates.auto_update = true;
   };
 
-  # gh, through its module rather than as a bare package, for one setting:
-  # `gh repo clone` and friends default to HTTPS, which would ignore the SSH
-  # auth key entirely and ask for a token instead. This points them at the
-  # 1Password agent like every other git operation.
+  # gh, through its module rather than as a bare package, for its settings.
+  # Home Manager links config.yml from the store, so `gh alias set` cannot
+  # write to it: aliases are declared here.
   programs.gh = {
     enable = true;
-    settings.git_protocol = "ssh";
+    settings = {
+      # `gh repo clone` and friends default to HTTPS, which would ignore the
+      # SSH auth key entirely and ask for a token instead. This points them
+      # at the 1Password agent like every other git operation.
+      git_protocol = "ssh";
+
+      # Carried over from the Ubuntu host: a pull request for the current
+      # branch, described by its commits, then opened in the browser. The
+      # branch is assumed pushed; if it is not, gh asks where to push.
+      # Arguments go to `gh pr create` (`gh pr-create-and-view --draft`).
+      #
+      # The middle step is new. GitHub renders every newline in a pull
+      # request's description as a line break, so commit bodies wrapped at
+      # 72 columns arrive ragged, and gh has no flag to unwrap them. The
+      # description is therefore rewritten once it exists, by
+      # ./gh/unwrap-markdown.py, which only joins the lines of paragraphs
+      # and list items. pandoc was tried first (`--from gfm --to gfm
+      # --wrap=none`, 2026-11-30) and does more than unwrap: it escaped
+      # `#12` to `\#12`, which stops GitHub linking the issue, turned
+      # fenced code into indented code behind a `<!-- -->`, and put two
+      # trailers on one line.
+      #
+      # A program rather than the alias's own text for errexit and
+      # pipefail: in a bare pipeline, an unwrapper that failed would hand
+      # `gh pr edit` an empty description to save.
+      aliases.pr-create-and-view =
+        let
+          unwrap = pkgs.writers.writePython3Bin "unwrap-markdown" { } (
+            builtins.readFile ./gh/unwrap-markdown.py
+          );
+
+          # The unwrapper against one case of each kind it must join or
+          # leave alone. Part of the alias's closure, so a wrong one fails
+          # the build instead of rewriting a description.
+          tested = pkgs.runCommand "unwrap-markdown-tested" { } ''
+            ${lib.getExe unwrap} < ${./gh/wrapped.md} > got.md
+            diff -u ${./gh/unwrapped.md} got.md
+            ln -s ${unwrap} $out
+          '';
+
+          prCreateAndView = pkgs.writeShellApplication {
+            name = "gh-pr-create-and-view";
+            runtimeInputs = [ config.programs.gh.package ];
+            text = ''
+              gh pr create --fill-verbose "$@"
+              body=$(gh pr view --json body --jq .body)
+              unwrapped=$(${tested}/bin/unwrap-markdown <<< "$body")
+              if [ -n "$unwrapped" ] && [ "$unwrapped" != "$body" ]; then
+                gh pr edit --body-file - <<< "$unwrapped" > /dev/null
+              fi
+              gh pr view --web
+            '';
+          };
+        in
+        ''!${lib.getExe prCreateAndView} "$@"'';
+    };
   };
 
   # Go's own DNS resolver instead of the C library's, for every Go program
@@ -233,6 +287,11 @@
       installShellCompletion --cmd restish \
         --bash <(${lib.getExe restish} completion bash)
     '')
+
+    # Also asked for directly (2026-11-30): converts between document
+    # formats, for whenever something arrives in the wrong one. The
+    # inventory had it as installed on the old host and never typed.
+    pandoc
 
     # herdr, a terminal workspace manager for coding agents. Came from
     # upstream's flake while nixpkgs' 0.9.1 failed to link; 0.9.3 builds.

@@ -146,7 +146,8 @@ aichat, markitdown, docling, specify, httpie, rclone (now in the dev shell,
 for the backup), onefetch, go, rustup.
 
 Default is to drop them or use `,`. The exception is anything run by scripts
-or IDEs rather than typed, which history cannot see.
+or IDEs rather than typed, which history cannot see. pandoc went in anyway on
+2026-11-30, asked for directly, as a converter to have at hand.
 
 ## GUI apps
 
@@ -184,6 +185,9 @@ or IDEs rather than typed, which history cannot see.
   `kubectx`/`kubens` aliases are moot now that the real tools are in. The
   rest are not ported, and a recount that day says to leave them: `jtop` 2
   runs in 90 days (18 all-time), the others none, most of them never.
+  gh's own alias `pr-create-and-view`, which this list missed because it
+  lives in gh's config and not the shell's, ✓ (2026-11-30, in
+  `home/max/core/dev.nix`).
 - **Functions:** `rt` ✓ (same file). `svim` not ported: 11 runs, the last on
   2026-07-31.
 - **Hooks:** starship and atuin ✓ (Home Manager modules); mise ✓ (Home Manager
