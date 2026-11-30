@@ -96,7 +96,7 @@ credentials from there. No credential is in this repo, and none ever should be.
 | notebooks | none installed: `uvx marimo edit --sandbox nb.py` per notebook, dependencies declared inline; plain `python3` and uv are in the profile |
 | shell | bash, with starship, atuin (Ctrl-R), fzf (Ctrl-T, Alt-C), zoxide (`z`), eza as `ls`, and `rt`, `clip`, `jsontidy` from the old host, in `home/max/core/shell.nix` |
 | editor | Neovim, and `EDITOR`: fzf-lua for files and grep, nixd and Metals as language servers, format on save, tree-sitter highlighting; plugins, grammars and servers from nixpkgs, settings in `home/max/core/nvim/maxnix.lua` |
-| git config | identity, aliases, ignores and SSH commit signing declared in Home Manager |
+| git config | identity, aliases, ignores and SSH commit signing declared in Home Manager; pulls rebase (stashing a dirty tree) and prune, the first push of a branch sets its upstream |
 | keyboard | Wootility + its udev rules; needs USB passthrough to see the keyboard in the VM |
 | ssh, `op` | both served by the 1Password app: agent socket in `ssh_config`, `op` unlocks through the app |
 | credentials | 1Password app + `op` CLI; state on the guest disk, never in the repo |

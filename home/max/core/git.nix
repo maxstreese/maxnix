@@ -63,6 +63,27 @@
       # a three-way conflict readable rather than a guess.
       merge.conflictStyle = "zdiff3";
 
+      # Every fetch, and so every pull, drops remote-tracking branches whose
+      # branch is gone on the remote; without it origin/* only ever grows.
+      # Not in the host's ~/.gitconfig, where the `cleanup` alias below was
+      # the only thing that pruned; added 2026-11-30. Local branches are
+      # left alone: git has no setting that deletes those.
+      fetch.prune = true;
+
+      # A pull replays local commits on top of the remote's instead of
+      # merging them, so history stays a line. Unset, git refuses to pull
+      # once the two have diverged and asks which of the two is wanted.
+      pull.rebase = true;
+
+      # That rebase needs a clean tree; this stashes what is uncommitted
+      # before it and puts it back after, so a pull works mid-edit. If the
+      # stash no longer applies, the changes stay in `git stash list`.
+      rebase.autoStash = true;
+
+      # The first push of a new branch sets its upstream, in place of the
+      # error that names `--set-upstream origin <branch>`.
+      push.autoSetupRemote = true;
+
       # delta as the pager, installed below. The asymmetry is the host's and
       # is reproduced rather than tidied: plain delta for reading diffs,
       # side-by-side only for the interactive filter (`git add -p`).
