@@ -22,12 +22,37 @@
 #
 # Nothing about the profile is managed here on purpose: bookmarks, sessions
 # and logins are state, and state lives on the guest disk, not in the repo.
-{ ... }:
+{
+  config,
+  lib,
+  pkgs,
+  ...
+}:
+let
+  # What a clicked link starts: it picks the Firefox window of the workspace
+  # in view, then hands the link to Firefox. The script has the why.
+  openLink = pkgs.writeShellApplication {
+    name = "open-link";
+    runtimeInputs = [
+      pkgs.jq
+      config.wayland.windowManager.niri.package
+    ];
+    text = ''
+      firefox=${lib.escapeShellArg (lib.getExe config.programs.firefox.finalPackage)}
+    ''
+    + builtins.readFile ./open-link.sh;
+  };
+in
 {
   programs.firefox = {
     enable = true;
 
     policies = {
+      # Firefox is no longer the registered handler for links (open-link
+      # below is, and calls it), and would ask to be made the default at
+      # every start.
+      DontCheckDefaultBrowser = true;
+
       ExtensionSettings = {
         # 1Password.
         "{d634138d-c276-4fc8-924b-40a0ea21d284}" = {
@@ -71,12 +96,29 @@
   # callers that can find one on their PATH. For those that search system
   # directories only, ../../../modules/desktop/default.nix puts this same
   # package into the system profile too.
+  #
+  # Since 2026-11-30 the default is not Firefox's own entry but open-link's,
+  # which opens the link in the Firefox window of the workspace in view and
+  # only then calls Firefox (./open-link.sh). Its entry starts the script by
+  # store path, so it needs no PATH; hidden from launchers, since it is not
+  # something to start by hand.
+  xdg.desktopEntries.open-link = {
+    name = "Firefox (window on this workspace)";
+    exec = "${lib.getExe openLink} %U";
+    noDisplay = true;
+    mimeType = [
+      "text/html"
+      "x-scheme-handler/http"
+      "x-scheme-handler/https"
+    ];
+  };
+
   xdg.mimeApps = {
     enable = true;
     defaultApplications = {
-      "text/html" = "firefox.desktop";
-      "x-scheme-handler/http" = "firefox.desktop";
-      "x-scheme-handler/https" = "firefox.desktop";
+      "text/html" = "open-link.desktop";
+      "x-scheme-handler/http" = "open-link.desktop";
+      "x-scheme-handler/https" = "open-link.desktop";
     };
   };
 }
