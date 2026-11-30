@@ -373,11 +373,14 @@ in
       #
       # Left alone, niri draws its default ring: 4 px, light blue (#7fc8ff),
       # square corners, around windows the shell themes in something else
-      # entirely (2026-11-30). Width and corners are fixed choices and stated
-      # here, at the values DMS generates for niri itself (its
-      # ~/.config/niri/dms/layout.kdl: ring 2, radius 16); the colours are
-      # not, and come from the include below.
+      # entirely (2026-11-30). Width, gaps and corners are fixed choices and
+      # stated here, at the values DMS generates for niri itself (its
+      # ~/.config/niri/dms/layout.kdl: ring 2, gaps 4, radius 16); the
+      # colours are not, and come from the include below.
       layout.focus-ring.width = 2;
+      # niri's default is 16; 4 is what DMS generates as well, and what the
+      # thin ring and the shell's own spacing look right with (2026-11-30).
+      layout.gaps = 4;
       # One rule without a `match` applies to every window. Clipping makes
       # the window's own square corners follow the radius. Without the last
       # line niri paints the ring as a filled rectangle behind any window
@@ -392,8 +395,8 @@ in
 
     # The ring's colours follow the wallpaper: DMS has matugen write them to
     # this file whenever the theme changes, and niri watches included files
-    # and reloads. Only the colours are taken from DMS; its layout.kdl would
-    # also set gaps, from a settings file that is not in the repo.
+    # and reloads. Only the colours are taken from DMS; its layout.kdl holds
+    # the sizes stated above, from a settings file that is not in the repo.
     #
     # `optional=true` because the file is DMS's to write: it does not exist in
     # the build sandbox where the config is validated, nor on a fresh install
