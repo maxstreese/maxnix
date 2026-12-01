@@ -192,6 +192,11 @@
       # to its store is gone at the next boot anyway.
       nix.gc.automatic = lib.mkForce false;
 
+      # And no self-upgrade (../../modules/metal/auto-upgrade.nix): it would
+      # build the metal system from GitHub into a store that is the host's,
+      # for a VM that `nix run .#vm` rebuilds from the working tree anyway.
+      system.autoUpgrade.enable = lib.mkForce false;
+
       # No sleep in the VM. The kernel cannot suspend a virtio-fs device
       # ("virtio-fs: suspend/resume not yet supported", -EOPNOTSUPP), so with
       # the store shared that way every attempt fails, and the failed attempt

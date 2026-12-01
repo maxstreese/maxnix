@@ -158,11 +158,30 @@ in
           ][0]
           gc = machine.succeed(f"cat {start}")
           assert "--delete-older-than 30d" in gc, gc
+
           # And the mid-build safety net, which is VM-shaped: the root image
           # is 16 GiB and one closure is 12.5 GiB.
           conf = machine.succeed("cat /etc/nix/nix.conf")
           assert "min-free = 1073741824" in conf, conf
           assert "max-free = 3221225472" in conf, conf
+
+      with subtest("the machine upgrades itself from main, for the next boot"):
+          # ../modules/metal/auto-upgrade.nix. The timer is what the
+          # employer's Fleet policy looks for; that the service it starts
+          # builds main from GitHub and only for the next boot is what makes
+          # it safe to leave on, so both are read off what actually runs
+          # (the unit's script, as for the collector above).
+          machine.succeed("systemctl is-enabled nixos-upgrade.timer")
+          unit = machine.succeed("systemctl cat nixos-upgrade.service")
+          start = [
+              line.split("=", 1)[1]
+              for line in unit.splitlines()
+              if line.startswith("ExecStart=")
+          ][0]
+          upgrade = machine.succeed(f"cat {start}")
+          assert "github:maxstreese/maxnix" in upgrade, upgrade
+          assert "nixos-rebuild boot" in upgrade, upgrade
+          assert "nixos-rebuild switch" not in upgrade, upgrade
 
       with subtest("the daily-driver software is installed and wired up"):
           # One `command -v` per name, in a loop that exits on the first

@@ -100,25 +100,24 @@
   # The measurements this is sized against: one system closure here is 12.5
   # GiB, and the Ubuntu host's hand-managed store had reached 60 GB by the
   # time this was written.
-  # Monday 09:00 rather than the small hours, on purpose.
   #
-  # The timer is Persistent (the NixOS default, and it is what you want):
-  # systemd records the last run, so a trigger missed while the machine was
-  # off fires shortly after the next boot instead of being skipped — given
-  # that the record survives the root wipe, which is why ../metal/persistence.nix
-  # preserves /var/lib/systemd/timers. The
-  # consequence is that scheduling this for 03:15 on a Sunday — which looks
-  # considerate — means a machine that sleeps at night never runs it *then*
-  # and instead runs it at Monday's first boot, with no jitter
-  # (randomizedDelaySec defaults to "0" for the collector), i.e. the moment
-  # you open the lid.
+  # Weekly, which is Monday 00:00, and on a laptop asleep at night that means
+  # Monday's first wake. The timer is Persistent (the NixOS default): systemd
+  # records the last run, so a trigger missed while the machine was off fires
+  # shortly after the next boot instead of being skipped, given that the
+  # record survives the root wipe, which is why ../metal/persistence.nix
+  # preserves /var/lib/systemd/timers. After a suspend it fires on resume.
   #
-  # Picking an hour the machine is plausibly already awake makes the timer
-  # fire when it says it will. The cost is that it runs during working hours;
-  # the collection is mostly I/O.
+  # Until 2026-12-01 this was Monday 09:00, picked so that the timer fired
+  # when it said it would and not the moment the lid opened. Reversed with
+  # the weekly upgrade (../metal/auto-upgrade.nix): all the weekly
+  # maintenance now shares the one moment, with fstrim, the firmware check
+  # and tldr's update, which were there already, and the working day is left
+  # alone. The cost is the one the old choice avoided: Monday's first minutes
+  # are busy, and the collection is mostly I/O.
   nix.gc = {
     automatic = true;
-    dates = "Mon 09:00";
+    dates = "weekly";
     # Without this the collection only removes what nothing points at —
     # build leftovers and old nix-shell inputs — and never touches a
     # generation, which is where the space actually is. This deletes

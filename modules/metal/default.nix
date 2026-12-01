@@ -14,5 +14,6 @@
     ./persistence.nix
     ./backup.nix
     ./fleet.nix
+    ./auto-upgrade.nix
   ];
 }
