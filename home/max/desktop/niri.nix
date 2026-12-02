@@ -347,11 +347,14 @@ in
         ];
         # A toggle: the first press starts a region recording, the next stops
         # it. gpu-screen-recorder on metal, wf-recorder in the VM; see
-        # ./dms.nix.
+        # ./dms.nix. recordToggleMode and not recordToggle, which takes no
+        # mode and records the whole screen: with "region" after it, as this
+        # stood until 2026-12-02, the shell refuses the call ("Too many
+        # arguments provided") and the key does nothing.
         "Mod+Print" = dms "Start or Stop Recording a Region" [
           "call"
           "quickCapture"
-          "recordToggle"
+          "recordToggleMode"
           "region"
         ];
 
