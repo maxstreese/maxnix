@@ -225,6 +225,47 @@ in
     enableCalendarEvents = false;
   };
 
+  # Quick Capture in the launcher, beside its keys. The plugin's actions are
+  # functions of the running shell, not programs, so nothing listed them
+  # under Mod+Space: the keys in ./niri.nix (Print, Shift+Print, Mod+Print)
+  # were the only way in. One entry per key, making the same `dms ipc` call
+  # after a moment's wait (below), so a capture started from the launcher
+  # behaves as one started from the key: the screenshots open the annotator,
+  # and the third entry is a toggle like its key, starting a recording or
+  # stopping the one that runs. `dms` by name, as the binds have it. Icons
+  # from the icon theme, by their standard names. Added 2026-12-02.
+  #
+  # Like the keys, they do nothing until the plugin is enabled, which is the
+  # shell's own state (plugin_settings.json, see `plugins` above) and not
+  # declared: `dms ipc call plugins enable quickCapture`, or its switch in
+  # the settings. On the ThinkPad it had never been enabled, and the first
+  # entry started from the launcher answered "Target not found" to nobody.
+  xdg.desktopEntries =
+    let
+      # Not at once: the launcher is still fading out when it starts the
+      # entry, and a capture taken then has its outline in the picture
+      # (seen on the first try, 2026-12-02). Its fade is the shell's modal
+      # animation, 150 to 250 ms at the default settings, so 0.4 s is past
+      # it with room; slower animations set in the shell need more. The keys
+      # have nothing to wait for.
+      afterLauncher = pkgs.writeShellScript "quick-capture-from-launcher" ''
+        sleep 0.4
+        exec dms ipc call quickCapture "$@"
+      '';
+      quickCapture = name: icon: action: {
+        inherit name icon;
+        exec = "${afterLauncher} ${action}";
+        categories = [ "Utility" ];
+        # Also found by what one would type for it.
+        settings.Keywords = "screenshot;screen;capture;record;";
+      };
+    in
+    {
+      capture-region = quickCapture "Capture Region" "applets-screenshooter" "screenshot region edit";
+      capture-screen = quickCapture "Capture Screen" "camera-photo" "screenshot full edit";
+      record-region = quickCapture "Record Region" "media-record" "recordToggleMode region";
+    };
+
   # Dux Calendar, the calendar DMS reads: Google accounts synced through
   # Google's own API, events in DMS's calendar card, and new ones created
   # from it. Its daemon runs with the graphical session, like the unit it
