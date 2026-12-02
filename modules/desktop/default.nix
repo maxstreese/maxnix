@@ -2,7 +2,12 @@
 # find. niri itself is in ./niri.nix. Hyprland ran next to it until
 # 2026-10-18; what it needed of this layer is why the layer states things
 # niri would have provided anyway (the keyring, below).
-{ config, pkgs, ... }:
+{
+  config,
+  lib,
+  pkgs,
+  ...
+}:
 {
   imports = [
     ./greeter.nix
@@ -86,6 +91,27 @@
       inter
     ];
   };
+
+  # A switch leaves the running audio stack alone. When PipeWire's units
+  # change, mostly because a lock update brought a new PipeWire, the switch
+  # stops and starts them under the session, and every Chromium-based program
+  # that was open loses its audio for good: Chromium does not reconnect to a
+  # PulseAudio server that went away. Found 2026-12-02: a switch on 11-29
+  # restarted the three units nine minutes after Slack had started, and
+  # three days later Slack still answered a huddle with "Allow microphone
+  # access", its own log saying the permission was granted. The weekly
+  # upgrade would do the same unattended.
+  #
+  # So the old PipeWire keeps running until the session ends, and the new
+  # one starts with the next login or boot. The price: a change to PipeWire
+  # or WirePlumber configuration also waits for that, or for a
+  # `systemctl --user restart pipewire pipewire-pulse wireplumber` by hand,
+  # after which Slack and the like need restarting. The sockets follow their
+  # services: switch-to-configuration only touches a socket through the
+  # service it activates.
+  systemd.user.services = lib.genAttrs [ "pipewire" "pipewire-pulse" "wireplumber" ] (_: {
+    restartIfChanged = false;
+  });
 
   # Mesa, and the userspace bits a Wayland compositor expects to find.
   hardware.graphics.enable = true;
