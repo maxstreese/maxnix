@@ -208,6 +208,28 @@ in
         wait("curl -fsS 'http://127.0.0.1:9090/api/v1/query?query=node_pressure_memory_waiting_seconds_total'"
              " | jq -e '.data.result | length > 0'", "PSI metrics in Prometheus")
 
+    with subtest("the router and an address beyond it are pinged, and the router is whoever the default route says"):
+        machine.wait_for_unit("default-gateway-address.service")
+        # Whether anything answers is the network's business, and the sandbox
+        # has none beyond these nodes: first, that both probes are made and
+        # arrive with the labels the Calls dashboard selects on.
+        for probe in ["gateway", "internet"]:
+            wait("curl -fsS -G http://127.0.0.1:9090/api/v1/query"
+                 f" --data-urlencode 'query=probe_success{{job=\"probe\",probe=\"{probe}\",instance=\"machine\"}}'"
+                 " | jq -e '.data.result | length == 1'", f"probe_success for {probe} in Prometheus")
+        # Then the chain behind "gateway": a route change, the unit writing
+        # the new address, Alloy reading it, and the ping going there. The
+        # other node is made the default route, and it answers pings.
+        outside.wait_for_unit("multi-user.target")
+        # IPv4, which is what the unit follows and the probe prefers.
+        router = machine.succeed("getent ahostsv4 outside").split()[0]
+        machine.succeed(f"ip route replace default via {router}")
+        wait(f"test \"$(cat /run/default-gateway-address/address)\" = {router}",
+             "the new default route's gateway in the file")
+        wait("curl -fsS -G http://127.0.0.1:9090/api/v1/query"
+             " --data-urlencode 'query=probe_success{job=\"probe\",probe=\"gateway\"} == 1'"
+             " | jq -e '.data.result | length == 1'", "a ping answered by the new gateway")
+
     with subtest("a java process is counted under its main class, in the job the JVMs dashboard asks for"):
         # A script named `java` is a process whose comm is "java", which is
         # all the exporter goes by; its argument is the main class. sleep by
@@ -353,14 +375,14 @@ in
         for uid in ["prometheus", "loki", "tempo"]:
             health = get(machine, f"{grafana}/api/datasources/uid/{uid}/health", admin)
             assert health["status"] == "OK", (uid, health)
-        assert titles(machine, admin) == ["Claude Code", "JVMs", "Services"], titles(machine, admin)
+        assert titles(machine, admin) == ["Calls", "Claude Code", "JVMs", "Services"], titles(machine, admin)
         # And the established ones, pinned from grafana.com.
         for uid, title in [("rYdddlPWk", "Node Exporter Full"), ("vlvPlrgnk", "Nvidia GPU Metrics")]:
             d = get(machine, f"{grafana}/api/dashboards/uid/{uid}", admin)
             assert d["dashboard"]["title"] == title and d["meta"]["provisioned"], (uid, d["meta"])
 
     with subtest("anonymous visitors can look, not change"):
-        assert titles(machine) == ["Claude Code", "JVMs", "Services"], titles(machine)
+        assert titles(machine) == ["Calls", "Claude Code", "JVMs", "Services"], titles(machine)
         code = machine.succeed(
             f"curl -s -o /dev/null -w '%{{http_code}}' -H 'Content-Type: application/json'"
             f" -d '{{\"dashboard\":{{\"title\":\"nope\"}}}}' {grafana}/api/dashboards/db").strip()
@@ -471,7 +493,7 @@ in
 
     with subtest("live dashboards: the deployed ones while the clone has none"):
         devbox.wait_for_open_port(3000)
-        wait(f"curl -fsS '{grafana}/api/search?tag=maxnix' | jq -e 'length == 3'",
+        wait(f"curl -fsS '{grafana}/api/search?tag=maxnix' | jq -e 'length == 4'",
              "the deployed dashboards, with no directory in the clone", devbox)
 
     with subtest("live dashboards: the clone's, as soon as it has them, with no rebuild"):
@@ -479,7 +501,7 @@ in
         probe = {"uid": "live-probe", "title": "Live Probe", "tags": ["maxnix"], "panels": []}
         devbox.succeed(f"mkdir {clone} && cat > {clone}/live-probe.json <<'EOF'\n"
                        + json.dumps(probe) + "\nEOF")
-        # The clone wins outright: its one file, not the deployed three.
+        # The clone wins outright: its one file, not the deployed four.
         wait(f"curl -fsS '{grafana}/api/search?tag=maxnix' | jq -e '[.[].uid] == [\"live-probe\"]'",
              "the clone's directory to replace the deployed dashboards", devbox)
         devbox.succeed(f"cp ${../modules/base/observability/dashboards}/services.json {clone}/")
@@ -491,7 +513,7 @@ in
 
     with subtest("live dashboards: back to the deployed ones when the clone's directory goes"):
         devbox.succeed(f"rm -r {clone}")
-        wait(f"curl -fsS '{grafana}/api/search?tag=maxnix' | jq -e 'length == 3'",
+        wait(f"curl -fsS '{grafana}/api/search?tag=maxnix' | jq -e 'length == 4'",
              "the deployed dashboards again", devbox)
 
     def beyond_loopback(node):

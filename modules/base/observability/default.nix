@@ -138,6 +138,11 @@ let
   # localhost, not 127.0.0.1: see enforce_domain above.
   grafanaUrl = "http://localhost:${toString ports.grafana}";
 
+  # Where the default route's gateway is kept for Alloy's probe, and the unit
+  # that keeps it. See "The way out" in the Alloy config and the unit below.
+  gatewayUnit = "default-gateway-address";
+  gatewayFile = "/run/${gatewayUnit}/address";
+
   alloyConfig = pkgs.writeText "config.alloy" ''
     // ── Host metrics ─────────────────────────────────────────────────────
     // node_exporter, compiled into Alloy. Prometheus-shaped names
@@ -271,6 +276,69 @@ let
         scrape_timeout  = "4s"
       }
     ''}
+
+    // ── The way out: is the network there, and how slow ──────────────────
+    // blackbox_exporter, compiled into Alloy: one ICMP echo every 5 s to
+    // each address, as probe_success and probe_icmp_duration_seconds
+    // (phase="rtt"), job "probe", label probe = the name here. Since
+    // 2026-12-02, after video calls that looked bad: the Wi-Fi collector
+    // above says how strong the link is, not whether packets get through.
+    // Two hops tell the two questions apart. The router answers for the
+    // link in the room; an address beyond it for the provider. Loss or
+    // delay on both is the Wi-Fi, on the second alone it is further out.
+    //
+    // The router's address is whatever network the machine is on, so it is
+    // read from a file that ${gatewayUnit}.service keeps current (below).
+    // Polled: Alloy's default, fsnotify, stops seeing changes once the file
+    // has been replaced by rename, which is how it is written (measured
+    // with 1.22, 2026-12-02); polling also recovers when the file is
+    // missing for a while.
+    local.file "gateway" {
+      filename       = "${gatewayFile}"
+      detector       = "poll"
+      poll_frequency = "5s"
+    }
+    prometheus.exporter.blackbox "net" {
+      config = "{ modules: { icmp: { prober: icmp, timeout: 2s, icmp: { preferred_ip_protocol: ip4 } } } }"
+      target {
+        name    = "gateway"
+        address = string.trim_space(local.file.gateway.content)
+        module  = "icmp"
+      }
+    ${
+      lib.concatStrings (
+        lib.mapAttrsToList (
+          name: address:
+          "  target {\n    name    = \"${name}\"\n    address = \"${address}\"\n    module  = \"icmp\"\n  }\n"
+        ) cfg.probes
+      )
+    }}
+    // The exporter names each target's job integrations/blackbox/<name> and
+    // its instance after the component. One job and the machine's name as
+    // instance, like the host metrics, with the name as a label of its own.
+    discovery.relabel "net" {
+      targets = prometheus.exporter.blackbox.net.targets
+      rule {
+        source_labels = ["job"]
+        regex         = "integrations/blackbox/(.*)"
+        target_label  = "probe"
+      }
+      rule {
+        target_label = "job"
+        replacement  = "probe"
+      }
+      rule {
+        target_label = "instance"
+        replacement  = constants.hostname
+      }
+    }
+    prometheus.scrape "net" {
+      targets         = discovery.relabel.net.output
+      forward_to      = [prometheus.remote_write.local.receiver]
+      scrape_interval = "5s"
+      scrape_timeout  = "4s"
+    }
+
     prometheus.remote_write "local" {
       endpoint {
         url = "${prometheusUrl}/api/v1/write"
@@ -809,6 +877,21 @@ in
       '';
     };
 
+    probes = lib.mkOption {
+      type = lib.types.attrsOf lib.types.str;
+      default = {
+        internet = "1.1.1.1";
+      };
+      description = ''
+        Addresses Alloy pings every 5 s, as name → address, besides the
+        default route's gateway, which is always probed as `gateway`. Each
+        becomes `probe_success` and `probe_icmp_duration_seconds` with
+        `probe` = the name. One address beyond the router by default:
+        1.1.1.1, anycast and near from anywhere, so its round trip is the
+        provider's and not one distant server's.
+      '';
+    };
+
     grafanaAdminPasswordFromSops = lib.mkEnableOption ''
       Grafana's admin password from the host's sops file
       (`grafana-admin-password`, filled from 1Password with `secret-set`),
@@ -843,6 +926,51 @@ in
         "--server.http.enable-pprof=false"
       ];
     };
+
+    # The default route's gateway, in a file, for Alloy's probe of the router.
+    # Alloy cannot ask for it: its exporter takes a fixed address or name,
+    # and the name that means "the gateway", _gateway, comes from
+    # nss-myhostname, which Alloy's Go resolver does not consult (it sent the
+    # name to DNS and got nothing; tried 2026-12-02). So `ip monitor` waits
+    # for the routing table to change and the address is written again each
+    # time, by rename so a reader never sees half a file. Written once before
+    # the unit counts as started, which is what Alloy's ordering below waits
+    # for. With no default route it holds 192.0.2.1, from the range reserved
+    # for documentation: an address must be there, and this one never
+    # answers, so the probe fails, which is the truth. Any event rewrites it,
+    # and only a different address is written.
+    systemd.services.${gatewayUnit} =
+      let
+        write = pkgs.writeShellScript "write-default-gateway" ''
+          gateway=$(${pkgs.iproute2}/bin/ip -4 route show default \
+            | ${pkgs.gawk}/bin/awk '{ for (i = 1; i < NF; i++) if ($i == "via") { print $(i + 1); exit } }')
+          gateway=''${gateway:-192.0.2.1}
+          if [ "$(cat ${gatewayFile} 2>/dev/null)" != "$gateway" ]; then
+            echo "$gateway" > ${gatewayFile}.new
+            mv ${gatewayFile}.new ${gatewayFile}
+          fi
+        '';
+      in
+      {
+        description = "Default route's gateway, kept in ${gatewayFile}";
+        wantedBy = [ "multi-user.target" ];
+        before = [ "alloy.service" ];
+        serviceConfig = {
+          DynamicUser = true;
+          RuntimeDirectory = gatewayUnit;
+          # Kept across a restart of this unit, so Alloy is never without it.
+          RuntimeDirectoryPreserve = true;
+          ExecStartPre = write;
+          ExecStart = pkgs.writeShellScript "watch-default-gateway" ''
+            ${pkgs.iproute2}/bin/ip -4 monitor route | while read -r _; do
+              ${write}
+            done
+          '';
+          Restart = "always";
+          RestartSec = 5;
+        };
+      };
+    systemd.services.alloy.wants = [ "${gatewayUnit}.service" ];
 
     # Started after its sinks, so stopped before them. Unordered, shutdown
     # stopped all three at once, and Alloy then spent its whole one-minute
@@ -899,10 +1027,29 @@ in
           "CAP_CHECKPOINT_RESTORE"
           "CAP_NET_RAW"
         ];
+
+        # Alloy does not depend on ${gatewayUnit} having worked. A file its
+        # local.file cannot read when Alloy starts is not one failed
+        # component: Alloy exits ("Failed to build component"), and with it
+        # go the logs, the host metrics and the OTLP receiver. Seen
+        # 2026-12-02 by stopping that unit from writing, which took the
+        # whole suite down at its first wait for port 4318. So Alloy's own
+        # start puts the never-answering address there if nothing is: the
+        # router's probe then fails and everything else runs. As root ("+",
+        # which also sets the capability lists here aside for this one
+        # command), since the directory is the other unit's; that unit takes
+        # it over again when it starts.
+        ensureGatewayFile = pkgs.writeShellScript "ensure-default-gateway-file" ''
+          if [ ! -s ${gatewayFile} ]; then
+            mkdir -p "$(dirname ${gatewayFile})"
+            echo 192.0.2.1 > ${gatewayFile}
+          fi
+        '';
       in
       {
         AmbientCapabilities = caps;
         CapabilityBoundingSet = caps;
+        ExecStartPre = [ "+${ensureGatewayFile}" ];
       };
 
     services.tempo = {
