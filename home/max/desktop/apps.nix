@@ -31,6 +31,14 @@
     # lost. The package alone is what is wanted.
     discord
 
+    # Microsoft Teams, through the unofficial Electron wrapper around the web
+    # app: Microsoft retired its own Linux client, and nixpkgs' `teams` is the
+    # macOS build only. Free (GPL-3), so no allow-list entry. Unlike the
+    # others, sign-in happens in its own window and not in Firefox, so the
+    # 1Password extension cannot fill it. State lands in
+    # ~/.config/teams-for-linux. Added 2026-12-02.
+    teams-for-linux
+
     # No account needed for these two; they sit here as the other desktop
     # applications.
     obs-studio

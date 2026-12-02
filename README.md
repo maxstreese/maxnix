@@ -87,7 +87,7 @@ credentials from there. No credential is in this repo, and none ever should be.
 | terminal | ghostty, opened through its D-Bus-activated systemd service |
 | files | yazi in the terminal (`y` to end up in the directory it was left in), Nautilus as the graphical one, the portal's file chooser and the default for directories |
 | browser | Firefox, with 1Password, Vimium and uBlock Origin preinstalled by policy and allowed in private windows too; default for links |
-| apps | Spotify, Slack, Discord, Claude Code, Claude Desktop — each signs in once via the browser |
+| apps | Spotify, Slack, Discord, Teams (`teams-for-linux`), Claude Code, Claude Desktop — each signs in once via the browser, Teams in its own window |
 | Claude Code's MCP servers | `grafana-local` (this machine's Prometheus, Loki, Tempo and dashboards), `grafana-work` (the same mcp-grafana against the employer's Grafana, address and token from sops, on `t14s` only) and `nixos` (mcp-nixos: options and packages from the public NixOS indexes), declared in `home/max/core/claude.nix` |
 | Claude Code's own configuration | my git rule (`~/.claude/rules/git.md`), the `/commit` skill, the status line, and settings: the commit trailer, fullscreen TUI, no idle compaction, transcripts kept ten years instead of 30 days, the duckdb-skills plugin. In `home/max/core/claude.nix` and `home/max/core/claude/`; `settings.json` stays writable and only declared keys are reset at activation |
 | games | Steam, as a system module: it needs the 32-bit graphics stack and controller udev rules |
