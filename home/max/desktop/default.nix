@@ -14,6 +14,7 @@
     ./obs.nix
     ./nautilus.nix
     ./claude-desktop.nix
+    ./cursor.nix
   ];
 
   # The launcher the niri config spawns, and the clipboard tools. The
@@ -46,32 +47,6 @@
     # focus its window, press the key, read the sym: field in the terminal.
     wev
   ];
-
-  # A cursor theme. Until 2026-12-02 nothing declared one: niri asks for the
-  # theme "default", no such theme was installed, and its log said so on
-  # every new pointer shape ("error loading xcursor default@24: no default
-  # icon"). It then draws a pointer built into niri, one bitmap that it
-  # cannot scale: passable while the monitor ran at scale 1.5, about twice
-  # as large as it should be once ../../../hosts/t14s/laptop.nix put the
-  # monitor at scale 1, which is how this was noticed.
-  #
-  # Adwaita, GTK's own default and already in the profile for its icons,
-  # at the conventional 24. Two declarations because there are two readers:
-  # niri draws the pointer for itself and for clients that only name a shape
-  # (and exports XCURSOR_THEME and XCURSOR_SIZE to what it spawns), while
-  # home.pointerCursor also links the theme as "default" under ~/.icons, for
-  # anything that asks for that name. hosts/z690-wsl declares its own, having
-  # no desktop role.
-  home.pointerCursor = {
-    enable = true;
-    package = pkgs.adwaita-icon-theme;
-    name = "Adwaita";
-    size = 24;
-  };
-  wayland.windowManager.niri.settings.cursor = {
-    xcursor-theme = "Adwaita";
-    xcursor-size = 24;
-  };
 
   # niri's Home Manager module sets xdg.portal.enable = true, a user-level
   # copy of what is already configured at the system level: programs.niri
