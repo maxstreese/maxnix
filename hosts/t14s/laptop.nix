@@ -30,6 +30,40 @@
   # because it is a fact about this laptop, not about the desktop.
   home-manager.users.max.wayland.windowManager.niri.settings.input.touchpad.off = { };
 
+  # The desk's monitor, an LG UltraGear: a 27" 2560x1440 panel at up to
+  # 144 Hz. It also advertises 3840x2160 modes, capped at 60 Hz, which it
+  # accepts and scales down itself (meant for consoles). niri takes the
+  # largest mode and so chose that one, with scale 1.5 on top: the Vega
+  # rendered 2.25 times the pixels the panel shows, at 60 Hz and softer than
+  # native. Found 2026-12-02 while looking into poor video in calls; the
+  # panel's size is read off the mode list (144 Hz exists only at 1440p),
+  # not off its EDID.
+  #
+  # 120 Hz and not the panel's 144: this is a machine for work and video,
+  # not games. 120 divides evenly by 24, 30 and 60, so calls and films are
+  # paced evenly, where 144 shows 30 and 60 fps with uneven frame times (the
+  # monitor reports no variable refresh rate). It is also a sixth less to
+  # draw while something animates, and Firefox runs page animations at the
+  # display's rate. 60 Hz is the next step down if the Vega needs the room.
+  #
+  # Named by what the monitor reports, make, model and serial, and not by
+  # connector: it reaches the laptop through the dock, as DP-3 that day, and
+  # which of DP-1 to DP-5 it gets depends on the ports used. A rule on the
+  # connector would then stop applying without a word, which is how the 4K
+  # mode went unnoticed in the first place. The serial is no secret and the
+  # repo is public; weighed 2026-12-02 against sops (the value would only
+  # exist at run time, so the generated config would have to include a file
+  # the build cannot see) and kept in the clear. A replacement monitor needs
+  # this line changed. niri ignores the block while the monitor is away.
+  #
+  # Here for the same reason as the touchpad: a fact about this laptop's
+  # desk, not about the desktop.
+  home-manager.users.max.wayland.windowManager.niri.settings.output = {
+    _args = [ "LG Electronics LG ULTRAGEAR+ 301NTLE4P640" ];
+    mode = "2560x1440@119.998";
+    scale = 1.0;
+  };
+
   # Battery state, for DMS's battery widget (Quickshell's UPower service).
   services.upower.enable = true;
 
