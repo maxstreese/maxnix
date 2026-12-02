@@ -146,14 +146,23 @@ let
       // On top of the defaults: per-unit state, process counts, and
       // pressure (PSI), which shows "the machine felt slow" better than
       // utilisation does.
-      enable_collectors = ["systemd", "processes", "pressure"]
+      //
+      // drm and wifi since 2026-12-02, after video calls that looked bad
+      // with nothing recorded to say why: the GPU's load and memory
+      // (node_drm_*, amdgpu on the ThinkPad) and the Wi-Fi link's signal,
+      // bit rates and retries (node_wifi_station_*). Both read what any
+      // user may read, and report nothing on a machine without such a
+      // card or interface.
+      enable_collectors = ["systemd", "processes", "pressure", "drm", "wifi"]
     }
 
     // CPU every 5 s, the rest every 15 s (2026-11-08). Load moves in seconds,
     // and 5 s shows what 15 s averages away; for the other ~1500 host series
     // it would only triple the disk over two years' retention. Two scrapes of
     // the same exporter, each keeping the other's complement, so no series is
-    // written twice; up and scrape_* come from the 15 s one alone.
+    // written twice; up and scrape_* come from the 15 s one alone. The GPU's
+    // load rides with the CPU: the kernel reports it as of the instant it is
+    // read, so a sample every 15 s would miss most of a call.
     prometheus.scrape "host" {
       targets         = prometheus.exporter.unix.host.targets
       forward_to      = [prometheus.relabel.host_rest.receiver]
@@ -163,7 +172,7 @@ let
       forward_to = [prometheus.remote_write.local.receiver]
       rule {
         source_labels = ["__name__"]
-        regex         = "node_cpu_seconds_total|node_load(1|5|15)|node_pressure_cpu_waiting_seconds_total|node_procs_(running|blocked)"
+        regex         = "node_cpu_seconds_total|node_load(1|5|15)|node_pressure_cpu_waiting_seconds_total|node_procs_(running|blocked)|node_drm_gpu_busy_percent"
         action        = "drop"
       }
     }
@@ -180,7 +189,7 @@ let
       forward_to = [prometheus.remote_write.local.receiver]
       rule {
         source_labels = ["__name__"]
-        regex         = "node_cpu_seconds_total|node_load(1|5|15)|node_pressure_cpu_waiting_seconds_total|node_procs_(running|blocked)"
+        regex         = "node_cpu_seconds_total|node_load(1|5|15)|node_pressure_cpu_waiting_seconds_total|node_procs_(running|blocked)|node_drm_gpu_busy_percent"
         action        = "keep"
       }
     }

@@ -273,6 +273,15 @@ start is not a loss: it is the empty head block opened at shutdown, and a WAL
 block writes its `meta.json` only once it holds a trace. The suite allows that
 line and no other replay failure.
 
+**I/O wait near 30% with an idle disk is ghostty, not load.** ghostty waits
+for events in io_uring, and the kernel counts a thread sleeping there as
+waiting for I/O. So `node_cpu_seconds_total{mode="iowait"}` sits around 30% of
+all cores and `/proc/pressure/io` around 70%, all of it inside
+`app-com.mitchellh.ghostty.service`, while the NVMe does a few writes a second
+(2026-12-02, ghostty 1.4.0, kernel 6.18). Any "CPU busy" computed as
+`1 - idle` is wrong by that much on this machine: subtract iowait too, and
+judge the disk by `node_disk_*`.
+
 **`increase()` over Claude Code's counters loses every session's first
 sample.** Each session exports its own series (`session_id` is a label), and
 a series starts at its first exported value, not at zero, so `increase()` has
