@@ -64,6 +64,24 @@
     scale = 1.0;
   };
 
+  # The dock's microphone jack is not a microphone. The ThinkPad USB-C dock
+  # has a headset jack and reports its input as a source whether or not
+  # anything is plugged in, and WirePlumber ranks it above the AirPods and
+  # the laptop's own microphones (priority 2100, against 2010 and 2000). So
+  # with the AirPods away it could become the default, and a call page
+  # opened then records silence and remembers the choice. Nothing is ever
+  # plugged in there, so the source is switched off (2026-12-02); the
+  # webcam's microphone, ranked first, and the laptop's stay. The jack's
+  # output is left alone.
+  services.pipewire.wireplumber.extraConfig."51-dock-microphone-off" = {
+    "monitor.alsa.rules" = [
+      {
+        matches = [ { "node.name" = "~alsa_input.usb-Lenovo_ThinkPad_USB-C_Dock_Audio.*"; } ];
+        actions.update-props."node.disabled" = true;
+      }
+    ];
+  };
+
   # Battery state, for DMS's battery widget (Quickshell's UPower service).
   services.upower.enable = true;
 
