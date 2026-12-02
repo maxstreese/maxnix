@@ -10,7 +10,7 @@
 # the allow-list entries live in ../../../modules/desktop/default.nix, next to
 # where this layer is imported. Claude Code moved to ../core/claude.nix;
 # Claude Desktop, which is packaged here and not taken from nixpkgs, has its
-# own file, ./claude-desktop.nix.
+# own file, ./claude-desktop.nix, and so does OBS Studio, ./obs.nix.
 { pkgs, ... }:
 {
   home.packages = with pkgs; [
@@ -39,9 +39,8 @@
     # ~/.config/teams-for-linux. Added 2026-12-02.
     teams-for-linux
 
-    # No account needed for these two; they sit here as the other desktop
-    # applications.
-    obs-studio
+    # No account needed; it sits here as the other desktop application. OBS
+    # Studio has its own file, ./obs.nix, for the remote control it carries.
     gimp
   ];
 }
