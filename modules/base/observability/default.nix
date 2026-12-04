@@ -3,12 +3,12 @@
 #
 # ── Shape ────────────────────────────────────────────────────────────────
 #
-#   Claude Code ─OTLP─┐               ┌─ remote write ─► Prometheus  :9090
+#   Claude Code ─OTLP─┐               ┌─ remote write ─► Prometheus  :19090
 #   journald ─────────┤               │                      ▲ span metrics
-#   node_exporter* ───┼─► Alloy ──────┼─ OTLP / push ─► Loki │      :3100
-#   Beyla* (eBPF) ────┘   OTLP :4317  └─ OTLP ────────► Tempo ┘      :3200
-#                              :4318                         ▲
-#   (* built into Alloy)  UI   :12345      Grafana :3000 ────┘ ◄── mcp-grafana
+#   node_exporter* ───┼─► Alloy ──────┼─ OTLP / push ─► Loki │      :13100
+#   Beyla* (eBPF) ────┘   OTLP :14317 └─ OTLP ────────► Tempo ┘      :13200
+#                              :14318                        ▲
+#   (* built into Alloy)  UI   :12345     Grafana :13000 ────┘ ◄── mcp-grafana
 #
 # Everything listens on loopback only. That is the security model, not the
 # firewall: ../../../tests/observability.nix turns the firewall off and checks
@@ -75,7 +75,7 @@
 # web page in the local browser from reaching Grafana by DNS rebinding — a
 # hostname of its own that resolves to 127.0.0.1 — and reading what an
 # anonymous Viewer can, which includes Claude Code's Bash commands. So every
-# URL for Grafana here is http://localhost:3000, never 127.0.0.1.
+# URL for Grafana here is http://localhost:13000, never 127.0.0.1.
 #
 # ── Dashboards ───────────────────────────────────────────────────────────
 #
@@ -116,19 +116,32 @@
 let
   cfg = config.maxnix.observability;
 
+  # Each program's usual port plus 10000, since 2026-12-04. On the usual
+  # ones this stack, always on, held what every project's own stack asks
+  # for: the employer's repositories each start grafana/otel-lgtm on 3000,
+  # 9090, 4317 and 4318, and their programs send to localhost:4317. Two
+  # cannot hold one port, and whatever of theirs sent to that address
+  # while this stack had it was sending here. A project's files are shared
+  # and this machine's are not, so this side moved, all of it by one rule
+  # and not only the four. Above 10000 and below 32768, where the kernel starts
+  # handing out ports for outgoing connections. Read by others as
+  # config.maxnix.observability.ports; ../../../tests/observability.nix and
+  # CLAUDE.md state the numbers themselves, on purpose: they are what a
+  # person or an agent types.
   ports = {
-    prometheus = 9090;
-    loki = 3100;
-    lokiGrpc = 9096;
-    grafana = 3000;
-    otlpGrpc = 4317;
-    otlpHttp = 4318;
-    tempo = 3200;
-    tempoGrpc = 9095;
-    # Tempo's own OTLP receiver, fed only by Alloy. Off 4317, which Alloy has.
-    tempoOtlp = 4417;
+    prometheus = 19090;
+    loki = 13100;
+    lokiGrpc = 19096;
+    grafana = 13000;
+    otlpGrpc = 14317;
+    otlpHttp = 14318;
+    tempo = 13200;
+    tempoGrpc = 19095;
+    # Tempo's own OTLP receiver, fed only by Alloy. Off 14317, which Alloy has.
+    tempoOtlp = 14417;
     # Alloy's own UI, its default. Shows every component and what flows
     # between them — the first place to look when something does not arrive.
+    # Not moved: nothing else asks for it.
     alloy = 12345;
   };
 
@@ -846,6 +859,13 @@ in
   options.maxnix.observability = {
     enable = lib.mkEnableOption "the local observability stack (Alloy, Prometheus, Loki, Grafana)";
 
+    ports = lib.mkOption {
+      type = lib.types.attrsOf lib.types.port;
+      readOnly = true;
+      default = ports;
+      description = "The loopback ports the stack listens on, for whatever else has to name one. Set in this module.";
+    };
+
     metricsRetention = lib.mkOption {
       type = lib.types.str;
       default = "2y";
@@ -1056,7 +1076,7 @@ in
         # component: Alloy exits ("Failed to build component"), and with it
         # go the logs, the host metrics and the OTLP receiver. Seen
         # 2026-12-02 by stopping that unit from writing, which took the
-        # whole suite down at its first wait for port 4318. So Alloy's own
+        # whole suite down at its first wait for the OTLP port. So Alloy's own
         # start puts the never-answering address there if nothing is: the
         # router's probe then fails and everything else runs. As root ("+",
         # which also sets the capability lists here aside for this one

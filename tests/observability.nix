@@ -118,18 +118,18 @@ in
   testScript = ''
     import json, re, time, urllib.parse
 
-    grafana = "http://localhost:3000"
+    grafana = "http://localhost:13000"
 
     def get(node, url, auth=None):
         a = f"-u {auth} " if auth else ""
         return json.loads(node.succeed(f"curl -fsS {a}'{url}'"))
 
     def promql(q):
-        return get(machine, "http://127.0.0.1:9090/api/v1/query?query=" + urllib.parse.quote(q))["data"]["result"]
+        return get(machine, "http://127.0.0.1:19090/api/v1/query?query=" + urllib.parse.quote(q))["data"]["result"]
 
     def logql(q):
         now = int(time.time())
-        url = ("http://127.0.0.1:3100/loki/api/v1/query_range?limit=100"
+        url = ("http://127.0.0.1:13100/loki/api/v1/query_range?limit=100"
                f"&start={now - 3600}000000000&end={now + 60}000000000"
                "&query=" + urllib.parse.quote(q))
         return get(machine, url)["data"]["result"]
@@ -137,7 +137,7 @@ in
     def otlp(path, body):
         machine.succeed(
             f"curl -fsS -H 'Content-Type: application/json' "
-            f"-d '{json.dumps(body)}' http://127.0.0.1:4318/v1/{path}"
+            f"-d '{json.dumps(body)}' http://127.0.0.1:14318/v1/{path}"
         )
 
     def wait(cmd, what, node=machine, timeout=120):
@@ -155,10 +155,10 @@ in
             # what Prometheus has from the 15 s scrape.
             for scrape in ["host_cpu", "host"]:
                 print(node.execute(f"curl -fsS http://127.0.0.1:12345/api/v0/web/components/prometheus.scrape.{scrape} | jq -c '.debugInfo'")[1])
-            print(node.execute("curl -fsS 'http://127.0.0.1:9090/api/v1/query' --data-urlencode 'query={__name__=~\"up|scrape_duration_seconds|scrape_samples_scraped\"}' | jq -c '.data.result'")[1])
+            print(node.execute("curl -fsS 'http://127.0.0.1:19090/api/v1/query' --data-urlencode 'query={__name__=~\"up|scrape_duration_seconds|scrape_samples_scraped\"}' | jq -c '.data.result'")[1])
             print(node.execute("journalctl -u alloy -n 40 --no-pager | grep -v collector")[1])
             print(node.execute("journalctl -u loki -u grafana-dashboards-live -n 30 --no-pager")[1])
-            print(node.execute("curl -fsS 'http://localhost:3000/api/search?tag=maxnix' | jq -c '[.[] | {uid, title}]'; ls -la /var/lib/grafana/dashboards-live")[1])
+            print(node.execute("curl -fsS 'http://localhost:13000/api/search?tag=maxnix' | jq -c '[.[] | {uid, title}]'; ls -la /var/lib/grafana/dashboards-live")[1])
             print(node.execute("journalctl -u grafana -n 20 --no-pager | grep -i provision")[1])
             raise AssertionError(f"timed out waiting for {what}")
 
@@ -196,16 +196,16 @@ in
     start_all()
     for unit in ["alloy", "prometheus", "loki", "tempo", "grafana"]:
         machine.wait_for_unit(f"{unit}.service")
-    machine.wait_for_open_port(4318)
-    machine.wait_for_open_port(3100)
+    machine.wait_for_open_port(14318)
+    machine.wait_for_open_port(13100)
 
     with subtest("host metrics reach Prometheus, pressure included"):
-        wait("curl -fsS 'http://127.0.0.1:9090/api/v1/query?query=node_load1' | jq -e '.data.result | length > 0'",
+        wait("curl -fsS 'http://127.0.0.1:19090/api/v1/query?query=node_load1' | jq -e '.data.result | length > 0'",
              "node_load1 in Prometheus")
         # Waited for, not asserted: node_load1 comes from the 5 s CPU scrape,
         # pressure from the 15 s one, so the first can land well before the
         # second (failed that way once, 2026-11-08).
-        wait("curl -fsS 'http://127.0.0.1:9090/api/v1/query?query=node_pressure_memory_waiting_seconds_total'"
+        wait("curl -fsS 'http://127.0.0.1:19090/api/v1/query?query=node_pressure_memory_waiting_seconds_total'"
              " | jq -e '.data.result | length > 0'", "PSI metrics in Prometheus")
 
     with subtest("the router and an address beyond it are pinged, and the router is whoever the default route says"):
@@ -214,7 +214,7 @@ in
         # has none beyond these nodes: first, that both probes are made and
         # arrive with the labels the Calls dashboard selects on.
         for probe in ["gateway", "internet"]:
-            wait("curl -fsS -G http://127.0.0.1:9090/api/v1/query"
+            wait("curl -fsS -G http://127.0.0.1:19090/api/v1/query"
                  f" --data-urlencode 'query=probe_success{{job=\"probe\",probe=\"{probe}\",instance=\"machine\"}}'"
                  " | jq -e '.data.result | length == 1'", f"probe_success for {probe} in Prometheus")
         # Then the chain behind "gateway": a route change, the unit writing
@@ -229,7 +229,7 @@ in
         # Under the router's address: each router is a series of its own,
         # which is what keeps a change of router from costing samples (see
         # the last subtest).
-        wait("curl -fsS -G http://127.0.0.1:9090/api/v1/query"
+        wait("curl -fsS -G http://127.0.0.1:19090/api/v1/query"
              f" --data-urlencode 'query=probe_success{{job=\"probe\",probe=\"gateway\",address=\"{router}\"}} == 1'"
              " | jq -e '.data.result | length == 1'", "a ping answered by the new gateway")
         # A route that goes away leaves the last router in the file, so that
@@ -257,14 +257,14 @@ in
         # nothing while it asked for another (2026-11-29).
         machine.succeed("printf '#!/bin/sh\\n/run/current-system/sw/bin/sleep 600\\n:\\n' > /tmp/java && chmod +x /tmp/java")
         machine.succeed("systemd-run --unit=probe-jvm /tmp/java -Xmx1g com.example.app.Main serve")
-        wait("curl -fsS 'http://127.0.0.1:9090/api/v1/query' --data-urlencode"
+        wait("curl -fsS 'http://127.0.0.1:19090/api/v1/query' --data-urlencode"
              " 'query=namedprocess_namegroup_num_procs{job=\"integrations/process\",groupname=\"com.example.app.Main\"} == 1'"
              " | jq -e '.data.result | length == 1'", "the probe JVM in Prometheus, by main class")
         machine.succeed("systemctl stop probe-jvm")
 
     with subtest("a journald line reaches Loki, in its own stream"):
         machine.succeed("logger -t obs-probe probe-line-8152")
-        wait("curl -fsS -G http://127.0.0.1:3100/loki/api/v1/query_range"
+        wait("curl -fsS -G http://127.0.0.1:13100/loki/api/v1/query_range"
              " --data-urlencode 'query={source=\"journald\", identifier=\"obs-probe\"}'"
              " | grep -q probe-line-8152", "the journald line in Loki")
 
@@ -290,7 +290,7 @@ in
         assert logql(query), f"nothing for {query}"
         # And it must not have become an index label, the one way a session
         # id would hurt Loki.
-        labels = get(machine, "http://127.0.0.1:3100/loki/api/v1/labels")["data"]
+        labels = get(machine, "http://127.0.0.1:13100/loki/api/v1/labels")["data"]
         assert "session_id" not in labels, f"session_id became a label: {labels}"
 
     with subtest("a Claude Code metric over OTLP reaches Prometheus"):
@@ -304,13 +304,13 @@ in
                     "attributes": [{"key": "model", "value": {"stringValue": "test-model"}}]}]}}]}]}]})
         # Matched by stem, the same way the dashboard does; logged so the
         # translated name is on record.
-        wait("curl -fsS 'http://127.0.0.1:9090/api/v1/query' --data-urlencode"
+        wait("curl -fsS 'http://127.0.0.1:19090/api/v1/query' --data-urlencode"
              " 'query={__name__=~\"claude_code_cost_usage.*\"}' | jq -e '.data.result | length > 0'",
              "the Claude Code metric in Prometheus")
         print(promql('{__name__=~"claude_code_cost_usage.*"}'))
 
     with subtest("a Claude Code trace over OTLP reaches Tempo, and its span metrics Prometheus"):
-        machine.wait_for_open_port(3200)
+        machine.wait_for_open_port(13200)
         trace_id = "5b8efff798038103d269b633813fc60c"
         now = time.time_ns()
         def span(span_id, name, parent=None, ms=100):
@@ -324,21 +324,21 @@ in
             "scope": {"name": "com.anthropic.claude_code"},
             "spans": [span("eee19b7ec3c1b174", "claude_code.interaction", ms=900),
                       span("eee19b7ec3c1b175", "claude_code.tool", "eee19b7ec3c1b174", ms=300)]}]}]})
-        wait(f"curl -fsS http://127.0.0.1:3200/api/v2/traces/{trace_id} | jq -e '[.. | .name? | strings] | index(\"claude_code.tool\")'",
+        wait(f"curl -fsS http://127.0.0.1:13200/api/v2/traces/{trace_id} | jq -e '[.. | .name? | strings] | index(\"claude_code.tool\")'",
              "the trace in Tempo by id")
         # TraceQL, as an agent would search: by service and span name.
-        wait("curl -fsS -G http://127.0.0.1:3200/api/search --data-urlencode"
+        wait("curl -fsS -G http://127.0.0.1:13200/api/search --data-urlencode"
              " 'q={resource.service.name=\"claude-code\" && name=\"claude_code.interaction\"}'"
              f" | jq -e '[.traces[].traceID] | index(\"{trace_id}\")'",
              "the trace through a TraceQL search")
         # The metrics generator turns spans into series; logged for the names.
-        wait("curl -fsS 'http://127.0.0.1:9090/api/v1/query' --data-urlencode"
+        wait("curl -fsS 'http://127.0.0.1:19090/api/v1/query' --data-urlencode"
              " 'query=traces_spanmetrics_calls_total{service=\"claude-code\"}' | jq -e '.data.result | length > 0'",
              "span metrics in Prometheus")
         print(promql('{__name__=~"traces_spanmetrics_.*", service="claude-code"}')[:3])
 
     # Its unit is up well before its HTTP server: migrations run first.
-    machine.wait_for_open_port(3000)
+    machine.wait_for_open_port(13000)
     password = machine.succeed("cat /var/lib/grafana/admin-password")
     admin = f"admin:{password}"
 
@@ -357,7 +357,7 @@ in
         # Not to itself: that stalled discovery for minutes (see the module).
         out = machine.execute("journalctl -u alloy --no-pager | grep 'instrumenting process' | grep memfd:beyla")[1]
         assert not out, f"Beyla instruments itself: {out}"
-        found = ("curl -fsS -G http://127.0.0.1:9090/api/v1/query --data-urlencode "
+        found = ("curl -fsS -G http://127.0.0.1:19090/api/v1/query --data-urlencode "
                  "'query=http_server_request_duration_seconds_count"
                  "{service_name=~\"python.*\",http_response_status_code=\"404\"}'"
                  " | jq -e '.data.result | length > 0'")
@@ -372,7 +372,7 @@ in
         # Flows: the machine's traffic off loopback, labelled by address and
         # the server's port, never the client's ephemeral one.
         machine.execute("curl -s --max-time 3 http://outside:80")
-        wait("curl -fsS 'http://127.0.0.1:9090/api/v1/query?query=beyla_network_flow_bytes_total'"
+        wait("curl -fsS 'http://127.0.0.1:19090/api/v1/query?query=beyla_network_flow_bytes_total'"
              " | jq -e '.data.result | length > 0'", "network flows in Prometheus")
         for f in promql("beyla_network_flow_bytes_total"):
             labels = set(f["metric"])
@@ -423,8 +423,8 @@ in
     with subtest("only requests for localhost are answered (DNS rebinding)"):
         out = machine.succeed(
             "curl -s -o /dev/null -w '%{http_code} %{redirect_url}'"
-            " -H 'Host: rebind.example' http://127.0.0.1:3000/api/search").split()
-        assert out[0].startswith("30") and out[1].startswith("http://localhost:3000"), out
+            " -H 'Host: rebind.example' http://127.0.0.1:13000/api/search").split()
+        assert out[0].startswith("30") and out[1].startswith("http://localhost:13000"), out
 
     with subtest("mcp-grafana answers over stdio, as max, with the issued token"):
         machine.wait_for_unit("grafana-mcp-token.service")
@@ -485,7 +485,7 @@ in
         machine.succeed("systemctl restart tempo")
         took = time.time() - t0
         assert took < 20, f"restarting tempo took {took:.0f} s"
-        machine.wait_for_open_port(3100)
+        machine.wait_for_open_port(13100)
         # Over a range, not as an instant query: the metric is one sample,
         # written when the subtest above sent it, and an instant query looks
         # back five minutes and no further. On a slow runner the restart
@@ -494,13 +494,13 @@ in
         # 438 s between sample and restart, while the passing ones had 135
         # to 205 s and found it in a second (2026-11-08 to 11-10). No
         # timeout fixes that.
-        wait("curl -fsS 'http://127.0.0.1:9090/api/v1/query' --data-urlencode"
+        wait("curl -fsS 'http://127.0.0.1:19090/api/v1/query' --data-urlencode"
              " 'query=last_over_time({__name__=~\"claude_code_cost_usage.*\"}[1h])' | jq -e '.data.result | length > 0'",
              "the metric after a restart")
-        wait("curl -fsS -G http://127.0.0.1:3100/loki/api/v1/query_range"
+        wait("curl -fsS -G http://127.0.0.1:13100/loki/api/v1/query_range"
              " --data-urlencode 'query={service_name=\"claude-code\"} | session_id=\"test-session-4711\"'"
              " | jq -e '.data.result | length > 0'", "the event after a restart")
-        wait(f"curl -fsS http://127.0.0.1:3200/api/v2/traces/{trace_id} >/dev/null", "the trace after a restart")
+        wait(f"curl -fsS http://127.0.0.1:13200/api/v2/traces/{trace_id} >/dev/null", "the trace after a restart")
         # No WAL block lost to the restart. One kind of "failed to replay
         # block" is expected at every start and is not a loss: the empty head
         # block Tempo opens at shutdown has no meta.json, because a WAL block
@@ -510,7 +510,7 @@ in
                      " | grep -v 'meta.json: no such file or directory'")
 
     with subtest("live dashboards: the deployed ones while the clone has none"):
-        devbox.wait_for_open_port(3000)
+        devbox.wait_for_open_port(13000)
         wait(f"curl -fsS '{grafana}/api/search?tag=maxnix' | jq -e 'length == 4'",
              "the deployed dashboards, with no directory in the clone", devbox)
 
@@ -558,7 +558,7 @@ in
         assert not exposed, f"listening beyond loopback: {exposed}"
         assert len(beyla) <= 1, f"more than the Beyla child's metrics beyond loopback: {beyla}"
         outside.wait_for_unit("multi-user.target")
-        for port in [3000, 3100, 3200, 4317, 4318, 4417, 7946, 9090, 9095, 9096, 12345]:
+        for port in [13000, 13100, 13200, 14317, 14318, 14417, 7946, 19090, 19095, 19096, 12345]:
             outside.fail(f"nc -z -w 3 machine {port}")
 
     with subtest("and the Beyla child's port is behind the firewall"):
@@ -599,7 +599,7 @@ in
             r"generation changed: machine-test \(\w{8}\) -> machine-test \(\w{8}\):"
             r" 0 version changes, 0 added, 0 removed", report), report
         assert "Closure size:" in report, report
-        wait("curl -fsS -G http://127.0.0.1:3100/loki/api/v1/query_range"
+        wait("curl -fsS -G http://127.0.0.1:13100/loki/api/v1/query_range"
              " --data-urlencode 'query={unit=\"generation-log.service\"} |= \"generation changed\"'"
              " | grep -q 'generation changed'", "the generation change in Loki")
 

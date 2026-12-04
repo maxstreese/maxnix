@@ -135,7 +135,7 @@ What WSL changes, to work through rather than assume:
   own) gets eBPF and BTF from the WSL kernel: `/sys/kernel/btf/vmlinux`
   exists and `beyla_network_flow_bytes_total` had 20 series on the first
   boot (2026-11-07). Grafana is reachable from the Windows browser at
-  `http://localhost:3000`: WSL forwards Windows' localhost to the guest's,
+  `http://localhost:13000`: WSL forwards Windows' localhost to the guest's,
   even for a listener on 127.0.0.1 only.
 - **Rebuilding** (2026-11-07): from the flake only. The image ships a
   stock `/etc/nixos/configuration.nix` and two channel subscriptions, which

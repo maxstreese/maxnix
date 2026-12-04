@@ -543,7 +543,7 @@
       },
       "title": "Heap used",
       "type": "timeseries",
-      "description": "Only JVMs started with the OpenTelemetry Java agent pointed at this machine's OTLP receiver (localhost:4317 or :4318) appear here, under their service name. The rows above need nothing from the process."
+      "description": "Only JVMs started with the OpenTelemetry Java agent pointed at this machine's OTLP receiver (localhost:14317 or :14318) appear here, under their service name. The rows above need nothing from the process."
     },
     {
       "datasource": {

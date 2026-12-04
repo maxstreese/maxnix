@@ -47,7 +47,7 @@ let
         --set-default OTEL_TRACES_EXPORTER otlp \
         --set-default CLAUDE_CODE_ENHANCED_TELEMETRY_BETA 1 \
         --set-default OTEL_EXPORTER_OTLP_PROTOCOL grpc \
-        --set-default OTEL_EXPORTER_OTLP_ENDPOINT http://127.0.0.1:4317 \
+        --set-default OTEL_EXPORTER_OTLP_ENDPOINT http://127.0.0.1:${toString observability.ports.otlpGrpc} \
         --set-default OTEL_EXPORTER_OTLP_METRICS_TEMPORALITY_PREFERENCE cumulative \
         --set-default OTEL_METRIC_EXPORT_INTERVAL 10000 \
         --set-default OTEL_LOG_TOOL_DETAILS 1
@@ -69,7 +69,7 @@ let
     text = ''
       # localhost, not 127.0.0.1: Grafana enforces its domain (see
       # modules/base/observability).
-      export GRAFANA_URL=http://localhost:3000
+      export GRAFANA_URL=http://localhost:${toString observability.ports.grafana}
       export GRAFANA_SERVICE_ACCOUNT_TOKEN_FILE=${observability.mcpTokenFile}
       exec mcp-grafana "$@"
     '';
