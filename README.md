@@ -1165,6 +1165,26 @@ shell and the import of Chrome data are the likely ones. Should one turn
 up, `modules/desktop/claude-cowork.nix` shows the way that needs no patch.
 Cowork's VM has also only run nested in the dev VM, not yet on the ThinkPad.
 
+**The AirPods' microphone sounded horrendous in a call, and why is not
+known.** On 2026-12-03 a Teams call in Firefox went out through it, since
+WirePlumber has the AirPods stored as the configured input
+(`~/.local/state/wireplumber/default-nodes`) and moves them to the hands-free
+profile when something records. The codec was `lc3_a127`, Apple's 24 kHz
+variant of LC3 (PipeWire 1.6.11, WirePlumber 0.5.19). The others called the
+sound horrendous; the webcam's microphone, chosen in Teams mid-call, was
+praised at once. Nothing was logged by PipeWire, WirePlumber or bluetoothd,
+no ping was lost, and the Wi-Fi was on 5 GHz, so the codec or the Bluetooth
+link is the suspect, not the machine. Nothing is declared about it: the
+microphone is picked per call, and the webcam is the one to pick. Untried:
+mSBC (`wpctl set-profile <device> headset-head-unit-msbc`), the 16 kHz codec
+most used on Linux. To settle it, record the same speech through `lc3_a127`,
+mSBC and the webcam (`pw-record --target <source>`), listen, and compare
+dropouts, clipping, the bandwidth actually carried and the noise floor, with
+`btmon` running for lost voice packets; then look upstream for known faults
+of that codec. If mSBC is good, pin the AirPods to it; if neither is,
+`bluetooth.autoswitch-to-headset-profile = false` keeps them in A2DP and
+takes their microphone out of the choice.
+
 **Tempo still hangs on an occasional stop.** With the backend worker fixed it
 stops in about 5 s, but in roughly one stop in seven (VM shutdowns and test
 restarts, 2026-10-12) something after the worker kept it alive until systemd's
