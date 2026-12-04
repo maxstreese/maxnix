@@ -406,6 +406,22 @@ not stop the kernel side from classifying packets as it — osqueryd's traffic
 kept arriving as Couchbase operations until a `filters` block dropped
 `db.system.name = couchbase`.
 
+**Two scrape targets that write one series cost samples of every kind.** When
+a target is replaced, Prometheus' scrape loop writes the old one's staleness
+markers about two intervals later, stamped with the time it stopped. Scraping
+for itself it ignores them if the series has moved on; Alloy passes them
+through remote write, where Prometheus answers an out-of-order sample by
+refusing the whole request ("non-recoverable error", 400), and Alloy drops
+the batch: several hundred samples of anything, not the one. The ping of the
+router did this at every change of address while all routers were one series
+(2026-12-04): the observability suite lost its single Claude Code metric in
+three CI runs out of seven and logged the refusal in two more that passed,
+and t14s had lost 2038 samples in two days, at suspend and resume. Each
+address is a series of its own since (`address`), the file keeps the last
+router when the route goes away, and the suite ends by asking that
+`prometheus_remote_storage_samples_failed_total` is 0. That counter is the
+thing to look at whenever data is missing for a few seconds across metrics.
+
 **Since Alloy 1.21 Beyla instruments itself, and discovery waits on it.** The
 child runs as `/memfd:beyla (deleted)` and listens on its metrics port, so
 `open_ports` picks it up and its default exclusion (`*beyla`) misses the

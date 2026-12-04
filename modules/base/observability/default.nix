@@ -316,6 +316,19 @@ let
     // The exporter names each target's job integrations/blackbox/<name> and
     // its instance after the component. One job and the machine's name as
     // instance, like the host metrics, with the name as a label of its own.
+    //
+    // And the address pinged as a label, so that each router is a series of
+    // its own. Without it they shared one, and that lost samples of every
+    // kind: when the address changes, Alloy drops the old target and scrapes
+    // a new one, and the old one's staleness markers follow about 10 s
+    // later, stamped earlier than what the new one has written by then. In
+    // one series that is an out-of-order sample; Prometheus answers the
+    // whole write with 400 and Alloy drops the batch, several hundred
+    // samples of anything. Found 2026-12-04: it failed the observability
+    // suite about every other run (its one Claude Code metric was in such a
+    // batch three times) and had cost t14s 2038 samples in two days, at
+    // suspend and resume. Prometheus scraping for itself ignores such
+    // markers; over remote write nothing does.
     discovery.relabel "net" {
       targets = prometheus.exporter.blackbox.net.targets
       rule {
@@ -330,6 +343,10 @@ let
       rule {
         target_label = "instance"
         replacement  = constants.hostname
+      }
+      rule {
+        source_labels = ["__param_target"]
+        target_label  = "address"
       }
     }
     prometheus.scrape "net" {
@@ -935,17 +952,23 @@ in
     # for the routing table to change and the address is written again each
     # time, by rename so a reader never sees half a file. Written once before
     # the unit counts as started, which is what Alloy's ordering below waits
-    # for. With no default route it holds 192.0.2.1, from the range reserved
-    # for documentation: an address must be there, and this one never
-    # answers, so the probe fails, which is the truth. Any event rewrites it,
-    # and only a different address is written.
+    # for. Until there has been a default route it holds 192.0.2.1, from the
+    # range reserved for documentation: an address must be there, and this
+    # one never answers, so the probe fails, which is the truth. When the
+    # route goes away the last router stays in the file: with no route a
+    # ping to it fails just the same, and a laptop that sleeps and wakes on
+    # the same network then never changes the probe's target at all (until
+    # 2026-12-04 it went to 192.0.2.1 and back, two changes of target per
+    # sleep; see the relabelling above for what a change costs). Any event
+    # looks again, and only a different address is written.
     systemd.services.${gatewayUnit} =
       let
         write = pkgs.writeShellScript "write-default-gateway" ''
           gateway=$(${pkgs.iproute2}/bin/ip -4 route show default \
             | ${pkgs.gawk}/bin/awk '{ for (i = 1; i < NF; i++) if ($i == "via") { print $(i + 1); exit } }')
-          gateway=''${gateway:-192.0.2.1}
-          if [ "$(cat ${gatewayFile} 2>/dev/null)" != "$gateway" ]; then
+          current=$(cat ${gatewayFile} 2>/dev/null)
+          gateway=''${gateway:-''${current:-192.0.2.1}}
+          if [ "$current" != "$gateway" ]; then
             echo "$gateway" > ${gatewayFile}.new
             mv ${gatewayFile}.new ${gatewayFile}
           fi

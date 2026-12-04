@@ -226,9 +226,27 @@ in
         machine.succeed(f"ip route replace default via {router}")
         wait(f"test \"$(cat /run/default-gateway-address/address)\" = {router}",
              "the new default route's gateway in the file")
+        # Under the router's address: each router is a series of its own,
+        # which is what keeps a change of router from costing samples (see
+        # the last subtest).
         wait("curl -fsS -G http://127.0.0.1:9090/api/v1/query"
-             " --data-urlencode 'query=probe_success{job=\"probe\",probe=\"gateway\"} == 1'"
+             f" --data-urlencode 'query=probe_success{{job=\"probe\",probe=\"gateway\",address=\"{router}\"}} == 1'"
              " | jq -e '.data.result | length == 1'", "a ping answered by the new gateway")
+        # A route that goes away leaves the last router in the file, so that
+        # coming back to the same network is no change of target.
+        # Every default route, that is: QEMU's own network is one too, and
+        # would simply be the next router.
+        routes = machine.succeed("ip -4 route show default").strip().splitlines()
+        machine.succeed("ip -4 route flush exact 0.0.0.0/0")
+        machine.sleep(3)  # nothing to wait for: the file is to stay as it is
+        machine.succeed(f"test \"$(cat /run/default-gateway-address/address)\" = {router}")
+        # Back in the order listed, the router first: the other way round
+        # QEMU's would be the only default route for a moment, and the
+        # target would change twice.
+        for route in routes:
+            machine.succeed(f"ip route add {route}")
+        machine.sleep(3)
+        machine.succeed(f"test \"$(cat /run/default-gateway-address/address)\" = {router}")
 
     with subtest("a java process is counted under its main class, in the job the JVMs dashboard asks for"):
         # A script named `java` is a process whose comm is "java", which is
@@ -591,5 +609,15 @@ in
         machine.succeed("systemctl start generation-log")
         after = machine.succeed(changes + " | grep -c 'generation changed'").strip()
         assert before == after == "1", (before, after)
+
+    with subtest("Prometheus refused nothing Alloy sent"):
+        # One refused sample costs its whole batch, several hundred samples
+        # of anything. The change of router above did that about every
+        # other run while both routers were one series (2026-12-04): the old
+        # target's staleness markers arrive some 10 s after the change,
+        # which is long past by now.
+        failed = promql('sum(prometheus_remote_storage_samples_failed_total{job="alloy"})')
+        assert failed and float(failed[0]["value"][1]) == 0, (
+            failed, machine.execute("journalctl -b -u alloy -u prometheus --no-pager | grep -E 'non-recoverable|Out of order'")[1])
   '';
 }

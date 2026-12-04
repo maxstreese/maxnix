@@ -64,7 +64,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "probe_icmp_duration_seconds{job=\"probe\",phase=\"rtt\"} > 0",
+          "expr": "max by (probe) (probe_icmp_duration_seconds{job=\"probe\",phase=\"rtt\"} > 0)",
           "legendFormat": "{{probe}}",
           "refId": "A"
         }
@@ -98,7 +98,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "1 - avg_over_time(probe_success{job=\"probe\"}[1m])",
+          "expr": "1 - avg by (probe) (avg_over_time(probe_success{job=\"probe\"}[1m]))",
           "legendFormat": "{{probe}}",
           "refId": "A"
         }
