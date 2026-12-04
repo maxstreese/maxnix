@@ -108,7 +108,7 @@ let
     ];
     text = ''
       repo=${lib.escapeShellArg osConfig.maxnix.dev.clonePath}
-      grafana_port=${toString osConfig.maxnix.observability.ports.grafana}
+      grafana_url=${lib.escapeShellArg osConfig.maxnix.observability.grafanaBrowserUrl}
     ''
     + builtins.readFile ./niri-layout.sh;
   };

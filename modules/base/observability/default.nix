@@ -70,12 +70,24 @@
 # value. The reset is what answers that. Test nodes, which hold no sops key,
 # still generate one into that file, as before.
 #
-# enforce_domain makes Grafana answer only requests addressed to `localhost`
-# and redirect everything else. Loopback stops other machines; this stops a
-# web page in the local browser from reaching Grafana by DNS rebinding — a
-# hostname of its own that resolves to 127.0.0.1 — and reading what an
-# anonymous Viewer can, which includes Claude Code's Bash commands. So every
-# URL for Grafana here is http://localhost:13000, never 127.0.0.1.
+# enforce_domain makes Grafana answer only requests addressed to
+# `grafana.localhost` and redirect everything else. Loopback stops other
+# machines; this stops a web page in the local browser from reaching Grafana
+# by DNS rebinding — a hostname of its own that resolves to 127.0.0.1 — and
+# reading what an anonymous Viewer can, which includes Claude Code's Bash
+# commands. So every URL for Grafana here names grafana.localhost, never
+# 127.0.0.1.
+#
+# A name of its own and no port, http://grafana.localhost, since 2026-12-04:
+# Caddy on loopback port 80 passes that one name on to Grafana. Until then
+# it was http://localhost:13000, a port to remember, and to 1Password one
+# site with everything else on localhost: it offered every local login for
+# Grafana and Grafana's for every local page. Names under .localhost are
+# loopback by RFC 6761, to browsers and to glibc here; the /etc/hosts line
+# is for programs that resolve for themselves (Go: Alloy, mcp-grafana).
+# Those and the scripts here go to Grafana's own port under the same name,
+# which enforce_domain accepts (it compares the name, not the port), so
+# only a person's browser depends on Caddy.
 #
 # ── Dashboards ───────────────────────────────────────────────────────────
 #
@@ -143,13 +155,19 @@ let
     # between them — the first place to look when something does not arrive.
     # Not moved: nothing else asks for it.
     alloy = 12345;
+    # Caddy, for http://grafana.localhost. The one usual port taken here,
+    # which is the point of it: no port to type.
+    proxy = 80;
   };
 
   prometheusUrl = "http://127.0.0.1:${toString ports.prometheus}";
   lokiUrl = "http://127.0.0.1:${toString ports.loki}";
   tempoUrl = "http://127.0.0.1:${toString ports.tempo}";
-  # localhost, not 127.0.0.1: see enforce_domain above.
-  grafanaUrl = "http://localhost:${toString ports.grafana}";
+  # The name, not 127.0.0.1: see enforce_domain above. grafanaUrl is
+  # Grafana itself, for programs; grafanaBrowserUrl goes through Caddy.
+  grafanaHost = "grafana.localhost";
+  grafanaUrl = "http://${grafanaHost}:${toString ports.grafana}";
+  grafanaBrowserUrl = "http://${grafanaHost}";
 
   # Where the default route's gateway is kept for Alloy's probe, and the unit
   # that keeps it. See "The way out" in the Alloy config and the unit below.
@@ -264,7 +282,7 @@ let
         {"__address__" = "127.0.0.1:${toString ports.alloy}",      "job" = "alloy"},
         {"__address__" = "127.0.0.1:${toString ports.prometheus}", "job" = "prometheus"},
         {"__address__" = "127.0.0.1:${toString ports.loki}",       "job" = "loki"},
-        {"__address__" = "localhost:${toString ports.grafana}",    "job" = "grafana"},
+        {"__address__" = "${grafanaHost}:${toString ports.grafana}", "job" = "grafana"},
         {"__address__" = "127.0.0.1:${toString ports.tempo}",      "job" = "tempo"},
       ]
       forward_to      = [prometheus.remote_write.local.receiver]
@@ -866,6 +884,20 @@ in
       description = "The loopback ports the stack listens on, for whatever else has to name one. Set in this module.";
     };
 
+    grafanaUrl = lib.mkOption {
+      type = lib.types.str;
+      readOnly = true;
+      default = grafanaUrl;
+      description = "Grafana itself, for programs: its name and its own port.";
+    };
+
+    grafanaBrowserUrl = lib.mkOption {
+      type = lib.types.str;
+      readOnly = true;
+      default = grafanaBrowserUrl;
+      description = "Grafana as a person opens it: the name alone, through Caddy.";
+    };
+
     metricsRetention = lib.mkOption {
       type = lib.types.str;
       default = "2y";
@@ -1181,6 +1213,31 @@ in
       };
     };
 
+    # http://grafana.localhost, for the browser; why is at the top. Only that
+    # name is served: a request for any other gets Caddy's empty answer,
+    # so a page that resolves a name of its own to 127.0.0.1 reaches nothing
+    # here either. Plain HTTP, which browsers accept as secure on loopback.
+    # No admin endpoint (one more port, and nothing reloads it: a changed
+    # configuration restarts the unit), and no access log (Grafana's pages
+    # poll all day).
+    networking.hosts."127.0.0.1" = [ grafanaHost ];
+    services.caddy = {
+      enable = true;
+      enableReload = false;
+      globalConfig = ''
+        admin off
+        auto_https off
+      '';
+      virtualHosts."http://${grafanaHost}:${toString ports.proxy}" = {
+        listenAddresses = [
+          "127.0.0.1"
+          "::1"
+        ];
+        logFormat = "output discard";
+        extraConfig = "reverse_proxy 127.0.0.1:${toString ports.grafana}";
+      };
+    };
+
     services.grafana = {
       enable = true;
 
@@ -1203,7 +1260,10 @@ in
         server = {
           http_addr = "127.0.0.1";
           http_port = ports.grafana;
-          domain = "localhost";
+          domain = grafanaHost;
+          # Where its own links and redirects point: the address a person
+          # uses, without the port.
+          root_url = "${grafanaBrowserUrl}/";
           enforce_domain = true;
         };
         "auth.anonymous" = {

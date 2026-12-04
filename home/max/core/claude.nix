@@ -67,9 +67,9 @@ let
     name = "grafana-local-mcp";
     runtimeInputs = [ pkgs.mcp-grafana ];
     text = ''
-      # localhost, not 127.0.0.1: Grafana enforces its domain (see
+      # Its name, not 127.0.0.1: Grafana enforces its domain (see
       # modules/base/observability).
-      export GRAFANA_URL=http://localhost:${toString observability.ports.grafana}
+      export GRAFANA_URL=${observability.grafanaUrl}
       export GRAFANA_SERVICE_ACCOUNT_TOKEN_FILE=${observability.mcpTokenFile}
       exec mcp-grafana "$@"
     '';

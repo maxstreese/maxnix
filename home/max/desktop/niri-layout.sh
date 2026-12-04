@@ -6,7 +6,7 @@
 # windows on other workspaces too: nothing about "the Gmail window" or "the
 # terminal with Claude in it" is visible to a rule when the window opens.
 #
-# Everything goes through `niri msg`. `repo` (the clone) and `grafana_port`
+# Everything goes through `niri msg`. `repo` (the clone) and `grafana_url`
 # are set by the wrapper in ./niri.nix.
 
 usage() {
@@ -129,8 +129,7 @@ maxnix() {
   claude=$(open com.mitchellh.ghostty ghostty +new-window \
     --working-directory="$repo" -e bash -lc "claude $resume; exec bash")
   terminal=$(open com.mitchellh.ghostty ghostty +new-window --working-directory="$repo")
-  # localhost, never 127.0.0.1: Grafana enforces its domain.
-  grafana=$(open firefox firefox --new-window "http://localhost:$grafana_port")
+  grafana=$(open firefox firefox --new-window "$grafana_url")
 
   place maxnix "$claude" "$terminal" "$grafana"
 

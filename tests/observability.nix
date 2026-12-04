@@ -118,7 +118,7 @@ in
   testScript = ''
     import json, re, time, urllib.parse
 
-    grafana = "http://localhost:13000"
+    grafana = "http://grafana.localhost:13000"
 
     def get(node, url, auth=None):
         a = f"-u {auth} " if auth else ""
@@ -158,7 +158,7 @@ in
             print(node.execute("curl -fsS 'http://127.0.0.1:19090/api/v1/query' --data-urlencode 'query={__name__=~\"up|scrape_duration_seconds|scrape_samples_scraped\"}' | jq -c '.data.result'")[1])
             print(node.execute("journalctl -u alloy -n 40 --no-pager | grep -v collector")[1])
             print(node.execute("journalctl -u loki -u grafana-dashboards-live -n 30 --no-pager")[1])
-            print(node.execute("curl -fsS 'http://localhost:13000/api/search?tag=maxnix' | jq -c '[.[] | {uid, title}]'; ls -la /var/lib/grafana/dashboards-live")[1])
+            print(node.execute("curl -fsS 'http://grafana.localhost:13000/api/search?tag=maxnix' | jq -c '[.[] | {uid, title}]'; ls -la /var/lib/grafana/dashboards-live")[1])
             print(node.execute("journalctl -u grafana -n 20 --no-pager | grep -i provision")[1])
             raise AssertionError(f"timed out waiting for {what}")
 
@@ -420,11 +420,25 @@ in
         devbox.wait_until_succeeds(f"curl -fsS -u admin:changed-in-1password {grafana}/api/user")
         assert not login(devbox, "from-sops-fixture"), "the old password still works"
 
-    with subtest("only requests for localhost are answered (DNS rebinding)"):
+    with subtest("only requests for grafana.localhost are answered (DNS rebinding)"):
         out = machine.succeed(
             "curl -s -o /dev/null -w '%{http_code} %{redirect_url}'"
             " -H 'Host: rebind.example' http://127.0.0.1:13000/api/search").split()
-        assert out[0].startswith("30") and out[1].startswith("http://localhost:13000"), out
+        assert out[0].startswith("30") and out[1].startswith("http://grafana.localhost/"), out
+
+    with subtest("http://grafana.localhost, no port, is Grafana, and no other name is"):
+        machine.wait_for_unit("caddy.service")
+        machine.wait_for_open_port(80)
+        health = get(machine, "http://grafana.localhost/api/health")
+        assert health["database"] == "ok", health
+        # Signed in through it too, which is what the browser does.
+        user = get(machine, "http://grafana.localhost/api/user", admin)
+        assert user["login"] == "admin", user
+        # Any other name on that port gets nothing of Grafana's: plain
+        # localhost, and a name a page could point at 127.0.0.1.
+        for host in ["localhost", "rebind.example"]:
+            body = machine.succeed(f"curl -s -H 'Host: {host}' http://127.0.0.1:80/api/health")
+            assert "database" not in body, (host, body)
 
     with subtest("mcp-grafana answers over stdio, as max, with the issued token"):
         machine.wait_for_unit("grafana-mcp-token.service")
@@ -558,7 +572,7 @@ in
         assert not exposed, f"listening beyond loopback: {exposed}"
         assert len(beyla) <= 1, f"more than the Beyla child's metrics beyond loopback: {beyla}"
         outside.wait_for_unit("multi-user.target")
-        for port in [13000, 13100, 13200, 14317, 14318, 14417, 7946, 19090, 19095, 19096, 12345]:
+        for port in [80, 13000, 13100, 13200, 14317, 14318, 14417, 7946, 19090, 19095, 19096, 12345]:
             outside.fail(f"nc -z -w 3 machine {port}")
 
     with subtest("and the Beyla child's port is behind the firewall"):
