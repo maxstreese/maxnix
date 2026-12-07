@@ -17,6 +17,28 @@ vim.o.undofile = true
 -- Yank and paste go through the system clipboard.
 vim.o.clipboard = "unnamedplus"
 
+-- ── Leaving insert mode ─────────────────────────────────────────────────
+-- `fd` (Spacemacs' key, the one the fingers know) and `jk` (Vim's usual
+-- one) are Escape when rolled, through better-escape (../neovim.nix).
+require("better_escape").setup({
+  -- How soon the second key has to follow. The plugin's default is
+  -- timeoutlen, a full second, and `fd` is also a word typed here (the
+  -- tool): at 200 ms a deliberate f, d stays text. A first guess, to be
+  -- tuned by feel.
+  timeout = 200,
+  -- Insert mode only. The defaults map jk in visual mode as well, where j
+  -- and k are motions and down-then-up would drop the selection, and in
+  -- terminal mode, which is what fzf-lua's picker is: a query with "jk"
+  -- in it would leave the prompt.
+  default_mappings = false,
+  mappings = {
+    i = {
+      f = { d = "<Esc>" },
+      j = { k = "<Esc>" },
+    },
+  },
+})
+
 -- ── Highlighting ────────────────────────────────────────────────────────
 -- Tree-sitter, for every file type that has a parser; the parsers and
 -- queries are installed by ../neovim.nix. pcall, because a file type

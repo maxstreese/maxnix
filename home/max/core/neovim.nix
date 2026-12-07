@@ -7,6 +7,8 @@
 # tree-sitter highlighting, and little else; Neovim itself has grown the
 # rest (LSP client, completion, commenting), so three plugins are enough:
 # the picker, the language servers' definitions, and tree-sitter's grammars.
+# A fourth, better-escape, is not one of LazyVim's four: it is `fd` for
+# Escape, which the fingers know from further back.
 #
 # Plugins and language servers come from nixpkgs, pinned by flake.lock like
 # everything else. That replaces lazy.nvim and Mason, both of which download
@@ -47,6 +49,13 @@ in
       # covered and there is no list to keep: upstream's own way, compiling
       # a parser on first use, needs a C compiler at run time.
       nvim-treesitter.withAllGrammars
+
+      # `fd` and `jk` leave insert mode (./nvim/maxnix.lua). A plugin for
+      # what `vim.keymap.set("i", "fd", "<Esc>")` also does, because that
+      # mapping holds every f back until Neovim knows whether a d follows,
+      # up to timeoutlen; this inserts the f at once and takes it out again
+      # if the d comes.
+      better-escape-nvim
     ];
 
     # On nvim's own PATH rather than the profile's: these are the editor's
