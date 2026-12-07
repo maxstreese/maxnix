@@ -81,6 +81,25 @@ let
     };
   };
 
+  # Tab completion, which the tarball does not carry: aoe prints it
+  # (`aoe completion bash`), so it is generated once per build and
+  # bash-completion loads the file on the first Tab, as ./shell.nix has it
+  # for every program and ./dev.nix does for restish. The script is static:
+  # subcommands and flags at every level, no session or profile names.
+  #
+  # A derivation beside the package and not a step in it: the binary cannot
+  # run until autoPatchelfHook has patched it, and that hook runs after
+  # everything the package's own phases could say, postFixup included (tried
+  # there first, 2026-12-07: "cannot execute: required file not found").
+  # aoe needs a HOME to start, and writes nothing into it for this.
+  completions =
+    pkgs.runCommand "aoe-completions" { nativeBuildInputs = [ pkgs.installShellFiles ]; }
+      ''
+        export HOME=$TMPDIR
+        installShellCompletion --cmd aoe \
+          --bash <(${lib.getExe aoe} completion bash)
+      '';
+
   # What "delete" means. aoe's defaults (1.27.0) keep nearly everything: a
   # deleted session goes to a trash for 30 days
   # (`session.trash_retention_minutes`), its worktree into a sibling
@@ -163,7 +182,10 @@ let
       '';
 in
 {
-  home.packages = [ aoe ];
+  home.packages = [
+    aoe
+    completions
+  ];
 
   home.activation.aoeSettings = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
     run ${mergeSettings} ${lib.escapeShellArg (builtins.toJSON settings)} \

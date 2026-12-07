@@ -142,6 +142,7 @@ in
   # bash, the login shell, with Home Manager writing ~/.bashrc. No
   # `source <(… completion bash)` lines here: completions are files in
   # share/bash-completion/completions, which bash-completion loads on the
-  # first Tab. 1password-cli ships its own; restish's is built in ./dev.nix.
+  # first Tab. 1password-cli ships its own; restish's is built in ./dev.nix,
+  # aoe's in ./aoe.nix.
   programs.bash.enable = true;
 }
