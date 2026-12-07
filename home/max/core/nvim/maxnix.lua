@@ -17,6 +17,35 @@ vim.o.undofile = true
 -- Yank and paste go through the system clipboard.
 vim.o.clipboard = "unnamedplus"
 
+-- ── Colours ─────────────────────────────────────────────────────────────
+-- The terminal's sixteen, not a palette of Neovim's own: every colour on
+-- screen is then one of ghostty's, which come from the wallpaper through
+-- DMS (../../desktop/ghostty.nix), and the editor follows the terminal
+-- wherever it runs, a host without DMS or an SSH session included. Set
+-- explicitly, because Neovim otherwise switches 24-bit colour on when the
+-- terminal can do it. The price is sixteen colours for all of syntax.
+vim.o.termguicolors = false
+
+-- Neovim's default scheme, with the groups it leaves uncoloured in this
+-- mode given one: comments, keywords, types and constants all came out as
+-- plain text. Numbers are palette slots. Comments are not 8, the usual
+-- grey: DMS makes that one #434149 on a #141218 background, too dark to
+-- read. Selections take 5, which is ghostty's own selection colour.
+local hl = function(group, spec)
+  vim.api.nvim_set_hl(0, group, spec)
+end
+hl("Comment", { ctermfg = 4, italic = true })
+hl("Statement", { ctermfg = 6, bold = true })
+hl("Type", { ctermfg = 3 })
+hl("Constant", { ctermfg = 11 })
+hl("String", { ctermfg = 2 })
+hl("LineNr", { ctermfg = 8 })
+hl("CursorLineNr", { ctermfg = 7, bold = true })
+hl("Visual", { ctermbg = 5 })
+hl("Pmenu", { ctermbg = 8 })
+hl("PmenuSel", { ctermbg = 5, bold = true })
+hl("NormalFloat", { ctermbg = 0 })
+
 -- ── Leaving insert mode ─────────────────────────────────────────────────
 -- `fd` (Spacemacs' key, the one the fingers know) and `jk` (Vim's usual
 -- one) are Escape when rolled, through better-escape (../neovim.nix).

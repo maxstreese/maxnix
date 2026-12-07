@@ -24,7 +24,22 @@
 # ghostty replaced alacritty (2026-09-18). It renders through OpenGL, which
 # virgl provides in the guest; the compositor tests draw a terminal and
 # count colours, so a renderer that fails to come up fails the test.
-{ ... }:
+{ config, ... }:
 {
   programs.ghostty.enable = true;
+
+  # Colours from the shell: DMS generates this file from the wallpaper
+  # through matugen, as it does for niri's focus ring, and until 2026-12-07
+  # nothing loaded it, so the terminal sat in ghostty's default colours
+  # beside a shell that themes everything else. Neovim draws with the
+  # terminal's sixteen colours (../core/nvim/maxnix.lua), so this palette is
+  # the editor's as well.
+  #
+  # `config-file`, not `theme = dankcolors`, for the leading `?`: it makes
+  # the file optional, and it is absent on a fresh install until the shell
+  # has run once and wherever DMS does not run, where a missing theme would
+  # be a config error in every new window. The same reason niri's include
+  # of DMS's colours is `optional=true`. A theme file is an ordinary config
+  # file, so the two load alike.
+  programs.ghostty.settings.config-file = "?${config.xdg.configHome}/ghostty/themes/dankcolors";
 }
