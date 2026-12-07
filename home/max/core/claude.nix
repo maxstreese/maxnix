@@ -181,6 +181,14 @@ in
 
     # /commit: proposes messages as a choice list and commits the chosen
     # one. A directory, so the skill can grow files beside its SKILL.md.
+    #
+    # It tells Claude which git commands to run for context; until
+    # 2026-12-07 the skill ran them itself (`!` lines, executed before
+    # Claude reads anything), and a command that exits non-zero there
+    # aborts the whole invocation. So /commit could not start in a
+    # directory that only holds repositories, where `git status` exits 128.
+    # The repository is now Claude's to find, from the argument, the
+    # working directory or the conversation, and addressed with `git -C`.
     skills.commit = ./claude/commit;
 
     # Not in ~/.claude.json, which Claude Code rewrites constantly: the
