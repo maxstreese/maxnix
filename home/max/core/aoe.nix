@@ -25,7 +25,12 @@
 # ../../../scripts/renovate-aoe-rehash rewrites the hash (renovate.jsonc).
 #
 # aoe runs its sessions inside tmux, which ./tmux.nix installs and configures.
-{ lib, pkgs, ... }:
+{
+  config,
+  lib,
+  pkgs,
+  ...
+}:
 let
   pin = builtins.fromJSON (builtins.readFile ./aoe.json);
 
@@ -75,7 +80,93 @@ let
       mainProgram = "aoe";
     };
   };
+
+  # What "delete" means. aoe's defaults (1.27.0) keep nearly everything: a
+  # deleted session goes to a trash for 30 days
+  # (`session.trash_retention_minutes`), its worktree into a sibling
+  # `.aoe-trash` folder, and even a real delete leaves the git branch. A
+  # session deleted here is meant to be gone, its branch with it.
+  settings = {
+    session.delete_to_trash = false;
+    worktree.delete_branch_on_cleanup = true;
+    # With no trash behind it a delete cannot be taken back, so it asks.
+    # This had been switched off by hand while the trash still caught
+    # mistakes.
+    session.confirm_delete = true;
+
+    # The two other values set by hand in aoe's settings screen, which until
+    # 2026-12-07 existed only in this machine's config.toml.
+    session.confirm_before_quit = false;
+    acp.default_agent = "claude-code";
+
+    # The binary is pinned in ./aoe.json and Renovate raises it; aoe cannot
+    # replace a store path, so its own notice has nothing to offer.
+    updates.update_check_mode = "off";
+
+    # What a new session starts as. Of the 32 sessions on this machine on
+    # 2026-12-07, 22 had a worktree and 22 ran in yolo mode, each switched
+    # on by hand against a default of off.
+    worktree.enabled = true;
+    session.yolo_mode_default = true;
+  };
+
+  # ~/.config/agent-of-empires/config.toml is aoe's own file: it rewrites it
+  # whole (its settings screen, and any start that finds keys missing), so a
+  # read-only store symlink would not do. The keys above are merged into the
+  # writable file on activation instead, as ./claude.nix does for
+  # settings.json: a declared key wins, everything else stays as aoe or the
+  # user left it. A file holding only these keys is enough for aoe, which
+  # reports them as "user value" (`aoe settings explain <key>`), measured
+  # 2026-12-07.
+  mergeSettings =
+    pkgs.writers.writePython3 "aoe-merge-settings"
+      {
+        libraries = [ pkgs.python3Packages.tomlkit ];
+      }
+      ''
+        import json
+        import os
+        import sys
+
+        import tomlkit
+
+        declared = json.loads(sys.argv[1])
+        path = sys.argv[2]
+
+
+        def merge(into, new):
+            for key, value in new.items():
+                if isinstance(value, dict):
+                    if not isinstance(into.get(key), dict):
+                        into[key] = tomlkit.table()
+                    merge(into[key], value)
+                else:
+                    into[key] = value
+
+
+        try:
+            with open(path) as f:
+                before = f.read()
+        except FileNotFoundError:
+            before = ""
+
+        doc = tomlkit.parse(before)
+        merge(doc, declared)
+        after = tomlkit.dumps(doc)
+
+        if after != before:
+            os.makedirs(os.path.dirname(path), exist_ok=True)
+            tmp = path + ".hm-tmp"
+            with open(tmp, "w") as f:
+                f.write(after)
+            os.replace(tmp, path)
+      '';
 in
 {
   home.packages = [ aoe ];
+
+  home.activation.aoeSettings = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
+    run ${mergeSettings} ${lib.escapeShellArg (builtins.toJSON settings)} \
+      "${config.xdg.configHome}/agent-of-empires/config.toml"
+  '';
 }
