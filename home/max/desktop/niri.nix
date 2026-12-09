@@ -112,6 +112,17 @@ let
     ''
     + builtins.readFile ./niri-layout.sh;
   };
+
+  # Moves the focused monitor's workspaces to the next monitor (Mod+Ctrl+M
+  # below); the script has what moves and why it is a script.
+  sendWorkspaces = pkgs.writeShellApplication {
+    name = "niri-send-workspaces";
+    runtimeInputs = [
+      pkgs.jq
+      pkgs.coreutils
+    ];
+    text = builtins.readFile ./niri-send-workspaces.sh;
+  };
 in
 {
   wayland.windowManager.niri = {
@@ -223,6 +234,13 @@ in
         "Mod+Shift+2" = command "Set Up the maxnix Workspace" [
           (lib.getExe layout)
           "maxnix"
+        ];
+
+        # Everything on this monitor to the other one, for the moment a
+        # monitor is plugged in and for every workspace the pin below does
+        # not reach. Ctrl because it moves, as with the arrows and digits.
+        "Mod+Ctrl+M" = command "Send All Workspaces to the Other Monitor" [
+          (lib.getExe sendWorkspaces)
         ];
 
         # Sizing, and the two floating/tiling escape hatches.
@@ -429,11 +447,29 @@ in
       # day gets one: each takes its slot for good. comms is mail and Slack,
       # maxnix is work on this repo. Mod+Shift+1 and Mod+Shift+2 fill them.
       #
+      # Pinned to one monitor where the host names one
+      # (maxnix.niri.workspaceOutput, 2026-12-09): `open-on-output` has them
+      # start there and go back there when it is plugged in, and niri keeps
+      # them on whatever is connected while it is away. A workspace takes
+      # one such output, so a second desk's monitor cannot be named as well,
+      # and an unnamed workspace cannot be pinned at all: Mod+Ctrl+M is for
+      # both.
+      #
       # `_children` because the nodes repeat and their order is the point.
-      _children = [
-        { workspace._args = [ "comms" ]; }
-        { workspace._args = [ "maxnix" ]; }
-      ];
+      _children =
+        map
+          (name: {
+            workspace = {
+              _args = [ name ];
+            }
+            // lib.optionalAttrs (osConfig.maxnix.niri.workspaceOutput != null) {
+              open-on-output = osConfig.maxnix.niri.workspaceOutput;
+            };
+          })
+          [
+            "comms"
+            "maxnix"
+          ];
 
       # ── Mod+Tab stays on the workspace, Alt+Tab goes everywhere ────────
       #

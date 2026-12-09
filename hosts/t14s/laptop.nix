@@ -64,6 +64,17 @@
     scale = 1.0;
   };
 
+  # The office desk's monitor, an Eizo EV2450 (24", 1920x1080) above the
+  # open laptop: comms and maxnix live on it while it is connected
+  # (2026-12-09). Mode, scale and position are not declared: niri picks the
+  # native mode at scale 1 by itself, and where the laptop's panel sits
+  # below it was arranged in DMS's display settings, which keeps that in
+  # ~/.config/niri/dms/outputs.kdl and applies it itself. By make, model
+  # and serial for the reason given above; it was DP-6 that day. The home
+  # desk's LG is not pinned to: a workspace takes one output, and this is
+  # the desk where the laptop is open as a second screen.
+  maxnix.niri.workspaceOutput = "Eizo Nanao Corporation EV2450 38601087";
+
   # The dock's microphone jack is not a microphone. The ThinkPad USB-C dock
   # has a headset jack and reports its input as a source whether or not
   # anything is plugged in, and WirePlumber ranks it above the AirPods and
