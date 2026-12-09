@@ -111,6 +111,33 @@ let
     ];
     text = builtins.readFile ./claude/statusline.sh;
   };
+
+  # A session with some of my rules left out, and the probe that says
+  # whether a rule is still needed; each script has its own account.
+  # `claude` comes from the PATH on purpose: what is probed is the Claude
+  # Code that is installed, wrapper and all.
+  claudeWithout = pkgs.writeShellApplication {
+    name = "claude-without";
+    runtimeInputs = [
+      pkgs.coreutils
+      pkgs.gnused
+      pkgs.jq
+    ];
+    text = builtins.readFile ./claude/claude-without.sh;
+  };
+  claudeProbe = pkgs.writeShellApplication {
+    name = "claude-probe";
+    runtimeInputs = [
+      pkgs.coreutils
+      pkgs.findutils
+      pkgs.git
+      pkgs.jq
+    ];
+    text = ''
+      probes=${./claude/probes}
+    ''
+    + builtins.readFile ./claude/claude-probe.sh;
+  };
 in
 {
   # Through Home Manager's programs.claude-code since 2026-11-10, so MCP
@@ -179,6 +206,14 @@ in
     # Jira id in commit subjects. Loaded in every project.
     rules.git = ./claude/git.md;
 
+    # ~/.claude/rules/questions.md: a question gets an answer, not an edit
+    # (2026-12-09). One rule per file and per behaviour, so each can be
+    # left out by itself: `claude-without questions` for one session,
+    # `claude-probe questions` to measure whether the current model still
+    # needs it (./claude/claude-probe.sh has the numbers it was added on).
+    # A rule that a probe shows to be unneeded goes, with its probe.
+    rules.questions = ./claude/questions.md;
+
     # /commit: proposes messages as a choice list and commits the chosen
     # one. A directory, so the skill can grow files beside its SKILL.md.
     #
@@ -220,6 +255,11 @@ in
       }
     ];
   };
+
+  home.packages = [
+    claudeWithout
+    claudeProbe
+  ];
 
   # Until 2026-11-10 the server was registered once through `claude mcp add
   # --scope user`, which left an entry in ~/.claude.json pointing at

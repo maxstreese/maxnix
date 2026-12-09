@@ -1,0 +1,1 @@
+Why is the --since value not validated? If I pass 2026-2-1 it silently gives wrong results.
