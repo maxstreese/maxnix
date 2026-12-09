@@ -217,6 +217,23 @@ in
         "Mod+Ctrl+Left".move-column-left = { };
         "Mod+Ctrl+Right".move-column-right = { };
 
+        # Monitors: Shift crosses to the one in that direction, as the
+        # monitors are arranged, and Ctrl on top takes the focused column
+        # along. Upstream's keys, missing here until the first day with a
+        # second monitor (2026-12-09), when the mouse was the only way
+        # across: a `binds` section replaces every default. Each monitor
+        # has its own stack of workspaces, so Mod+1…9 and Page_Up/Down stay
+        # on the focused one. All four directions, since the arrangement
+        # differs by desk; a direction with no monitor does nothing.
+        "Mod+Shift+Left".focus-monitor-left = { };
+        "Mod+Shift+Right".focus-monitor-right = { };
+        "Mod+Shift+Up".focus-monitor-up = { };
+        "Mod+Shift+Down".focus-monitor-down = { };
+        "Mod+Shift+Ctrl+Left".move-column-to-monitor-left = { };
+        "Mod+Shift+Ctrl+Right".move-column-to-monitor-right = { };
+        "Mod+Shift+Ctrl+Up".move-column-to-monitor-up = { };
+        "Mod+Shift+Ctrl+Down".move-column-to-monitor-down = { };
+
         # Workspaces are vertical in niri; the strip scrolls horizontally.
         "Mod+Page_Down".focus-workspace-down = { };
         "Mod+Page_Up".focus-workspace-up = { };
