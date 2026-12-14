@@ -127,6 +127,16 @@ let
     # on by hand against a default of off.
     worktree.enabled = true;
     session.yolo_mode_default = true;
+
+    # Enter on a session attaches its tmux, the whole terminal. That was
+    # aoe's default until 1.28.0 made it live mode, where Enter stays on
+    # the overview and Tab attaches; its migration (v074, on the first
+    # start, 2026-12-14) rewrote the `tmux` every config.toml holds, a
+    # deliberate one included, since aoe writes all keys and cannot tell
+    # them apart. Declared so that the next such rewrite lasts only until
+    # the next activation: a migration runs when aoe starts, after this is
+    # merged, so it is put back, not prevented.
+    session.default_attach_mode = "tmux";
   };
 
   # ~/.config/agent-of-empires/config.toml is aoe's own file: it rewrites it
