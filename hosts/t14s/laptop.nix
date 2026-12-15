@@ -58,21 +58,60 @@
   #
   # Here for the same reason as the touchpad: a fact about this laptop's
   # desk, not about the desktop.
-  home-manager.users.max.wayland.windowManager.niri.settings.output = {
-    _args = [ "LG Electronics LG ULTRAGEAR+ 301NTLE4P640" ];
-    mode = "2560x1440@119.998";
-    scale = 1.0;
-  };
+  #
+  # `_children` and not `settings.output`, because there is more than one
+  # output node; the list joins the workspaces' in
+  # ../../home/max/desktop/niri.nix, and order between the two kinds does
+  # not matter.
+  home-manager.users.max.wayland.windowManager.niri.settings._children = [
+    {
+      output = {
+        _args = [ "LG Electronics LG ULTRAGEAR+ 301NTLE4P640" ];
+        mode = "2560x1440@119.998";
+        scale = 1.0;
+      };
+    }
+
+    # The office desk: the Eizo (below) above the open laptop, the laptop's
+    # panel directly under it with their left edges in line, as arranged
+    # in DMS's display settings on 2026-12-15. Declared since that day,
+    # because DMS does not keep an arrangement: it sets positions through
+    # `niri msg output` when its settings are saved and at no other time,
+    # by connector, and niri remembers those only until it exits. The Eizo
+    # was DP-6 on 2026-12-09 and DP-7 on 2026-12-15, came up beside the
+    # laptop instead of above it, and had to be arranged again. DMS also
+    # writes ~/.config/niri/dms/outputs.kdl, which nothing here includes.
+    #
+    # Mode and scale stay niri's choice, the native mode at scale 1 on the
+    # Eizo (so it is 1080 high, which is the panel's y) and 1.25 on the
+    # panel. The panel by connector: eDP-1 is the one name that cannot
+    # move. The LG has no position, so niri puts it to the right of
+    # whatever else is on; at the home desk the lid is shut and it is alone.
+    {
+      output = {
+        _args = [ "Eizo Nanao Corporation EV2450 38601087" ];
+        position._props = {
+          x = 0;
+          y = 0;
+        };
+      };
+    }
+    {
+      output = {
+        _args = [ "eDP-1" ];
+        position._props = {
+          x = 0;
+          y = 1080;
+        };
+      };
+    }
+  ];
 
   # The office desk's monitor, an Eizo EV2450 (24", 1920x1080) above the
   # open laptop: comms and maxnix live on it while it is connected
-  # (2026-12-09). Mode, scale and position are not declared: niri picks the
-  # native mode at scale 1 by itself, and where the laptop's panel sits
-  # below it was arranged in DMS's display settings, which keeps that in
-  # ~/.config/niri/dms/outputs.kdl and applies it itself. By make, model
-  # and serial for the reason given above; it was DP-6 that day. The home
-  # desk's LG is not pinned to: a workspace takes one output, and this is
-  # the desk where the laptop is open as a second screen.
+  # (2026-12-09). By make, model and serial for the reason given above.
+  # The home desk's LG is not pinned to: a workspace takes one output, and
+  # this is the desk where the laptop is open as a second screen.
   maxnix.niri.workspaceOutput = "Eizo Nanao Corporation EV2450 38601087";
 
   # The dock's microphone jack is not a microphone. The ThinkPad USB-C dock
