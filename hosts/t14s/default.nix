@@ -7,5 +7,6 @@
     ./configuration.nix
     ./laptop.nix
     ./secrets.nix
+    ./security-key.nix
   ];
 }

@@ -26,6 +26,7 @@ nix build .#ci                   # shellchecks the ci runner itself without runn
 nix run .#blocked                # which workarounds in docs/blocked.toml upstream has unblocked
 nix run .#closure-diff -- <rev>  # nvd diff of metal at <rev> and the working tree; `--markdown <rev>` for the linked table CI comments on Renovate's lock PR (tools/closure-table.py, checked by `checks.closure-table`)
 nix run .#secret-set -- <name> <op-ref>  # one value from 1Password into hosts/t14s/secrets.yaml (user's own terminal: 1Password prompts); `--host z690-wsl` first for the WSL host's file, `--account <address>` to read from another 1Password account than the personal one
+nix run .#security-key-add       # registers the plugged-in security key for sudo: a line in hosts/t14s/security-keys (user's own terminal: the key wants a touch), then a rebuild
 ```
 
 VM loop: `nix run .#vm` (window), `.#vm-headless` (VNC on 127.0.0.1:5909), `.#vm-deploy` (build on host, activate in running VM, no reboot), `.#vm-ssh -- <cmd>` (imports the graphical session's `WAYLAND_DISPLAY`/`NIRI_SOCKET`, so e.g. `niri msg outputs`, `dms ipc …`, `dms screenshot all --stdout --no-clipboard > shot.png` just work; there is no grim in the guest). Inside the guest: `rebuild` (~30 s). `qs-dev` runs `home/max/quickshell/` live; `dms-capture` / `dms-restore` move DMS theming state between `~/.config/dms` and `home/max/dms-state`. Guest login: `max` / `maxnix`.

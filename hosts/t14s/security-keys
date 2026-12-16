@@ -1,0 +1,13 @@
+# The security keys sudo accepts in place of the password (./security-key.nix).
+#
+# One key per line: its registration as pamu2fcfg prints it (key handle,
+# public key, type, options), a space, and then what says which key this is:
+# for a YubiKey its model and the serial number printed on its back. Not
+# secret: the private key stays in the key. Lines are added by
+#
+#   nix run .#security-key-add
+#
+# from the repo root, and a key is taken away by deleting its line; either
+# takes effect at the next rebuild.
+kPuB7UoT24Vrdp/6OimzoBENzIYmKogEuGGZEvLwYS833rmm+6yH9Vq6ozwGZr9BJUeznCepH7BowEHorvZtpw==,Qvzoa0gBY2nxwPLAuJOC0iH1w5F9R7vf5NR5hNFMKa5UCF2HWk/OlCpkITdrOMiVb7KOyPc32EemUFHw/waHDg==,es256,+presence YubiKey 5C NFC, serial 18691411, Keyring USB-C, added 2026-12-16
+3if6MnaS79GG3BNFbQonW/zSxce3uwHlNpQdmh422vhUlkc5Y1oZgY6DeZ7RF1aa8mTbKko4kFgA/chiiE2zIw==,n0jt6BeoCoVCylIN9zdgVcO1Dszy0PT6MmkMeIA3rYVsQTeGEhtYIUeYurW33LuQ7vMUQvxAoyGRCLDJjwK8rA==,es256,+presence YubiKey 5 NFC, serial 9240409, Keyring USB-A, added 2026-12-16

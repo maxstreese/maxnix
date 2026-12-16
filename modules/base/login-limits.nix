@@ -14,7 +14,7 @@
 # it in only one, as a counter without a lockout:
 #
 #   auth     preauth   before anything that can say yes: a locked account
-#                      stays locked, password or fingerprint
+#                      stays locked, password, fingerprint or security key
 #   auth     authfail  right after pam_unix fails: counts the failure, and
 #                      [default=die] ends the attempt there
 #   account            after a success: clears the count
@@ -62,12 +62,17 @@ let
     {
       # Ahead of the first rule that can authenticate, enabled or not, so it
       # stays ahead if fingerprint is switched on later. Only rules a service
-      # has: unix-early, for one, exists in login alone.
+      # has: unix-early, for one, exists in login alone. u2f since 2026-12-16,
+      # when the ThinkPad's sudo began taking a security key
+      # (../../hosts/t14s/security-key.nix): nixpkgs orders it ahead of
+      # fprintd, and anchored on fprintd the lockout came after it, so a
+      # locked account could still sudo with a touch.
       auth.faillock-preauth = {
         order =
           lib.foldl' lib.min auth.unix.order (
             map (r: r.order) (
               lib.attrVals (builtins.filter (r: auth ? ${r}) [
+                "u2f"
                 "fprintd"
                 "unix-early"
               ]) auth

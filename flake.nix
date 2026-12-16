@@ -470,11 +470,18 @@
         # behaviour; this has metal's sudoers, and the lockout's place in each
         # of its stacks (modules/base/login-limits.nix):
         #
-        #   preauth   before the first line that can say yes (fingerprint or
-        #             password, `sufficient`), so a locked account stays locked
+        #   preauth   before the first line that can say yes (security key,
+        #             fingerprint or password, `sufficient`), so a locked
+        #             account stays locked
         #   authfail  after the last password check and before pam_deny, so a
         #             failure is counted rather than skipped
         #   account   pam_faillock, to clear the count after a success
+        #
+        # And the security key (hosts/t14s/security-key.nix): in sudo's stack
+        # as an alternative to the password, with a registration for max in
+        # the file that line names (built from hosts/t14s/security-keys), and
+        # in no other stack — in the lock
+        # screen's or login's it would open the session without the password.
         metal-auth =
           let
             etc = t14s.config.environment.etc;
@@ -518,7 +525,7 @@
               last() { grep -n -E "$1" "$f" | tail -1 | cut -d: -f1; }
               pre=$(n '^auth +required +[^ ]*pam_faillock\.so .*\bpreauth\b')
               fail=$(n '^auth +\[default=die\] +[^ ]*pam_faillock\.so .*\bauthfail\b')
-              yes=$(n '^auth +sufficient +[^ ]*pam_(unix|fprintd)\.so')
+              yes=$(n '^auth +sufficient +[^ ]*pam_(unix|fprintd|u2f)\.so')
               unix=$(last '^auth +sufficient +[^ ]*pam_unix\.so')
               deny=$(n '^auth +required +[^ ]*pam_deny\.so')
               acct=$(n '^account +required +[^ ]*pam_faillock\.so')
@@ -532,6 +539,23 @@
               [ "$pre" -lt "$yes" ] || { echo "$s: preauth after the first sufficient line" >&2; exit 1; }
               [ "$unix" -lt "$fail" ] && [ "$fail" -lt "$deny" ] \
                 || { echo "$s: authfail not between pam_unix and pam_deny" >&2; exit 1; }
+
+              key=$(grep -E '^[a-z]+ .*pam_u2f\.so' "$f" || true)
+              if [ "$s" != sudo ]; then
+                [ -z "$key" ] || { echo "$s: takes a security key: $key" >&2; exit 1; }
+                continue
+              fi
+              case "$key" in
+                "auth sufficient "*) ;;
+                *) echo "sudo: no security key as an alternative to the password: $key" >&2; exit 1 ;;
+              esac
+              # The file as that line names it; the origin beside it, since a
+              # registration made under another one never matches.
+              keys=$(printf '%s\n' "$key" | grep -o 'authfile=[^ ]*' | cut -d= -f2)
+              printf '%s\n' "$key" | grep -q 'origin=pam://maxnix' \
+                || { echo "sudo: pam_u2f without the origin the keys are registered under: $key" >&2; exit 1; }
+              grep -q -E '^max:[^:,]+,[^:,]+,' "$keys" \
+                || { echo "sudo: no security key registered for max in $keys; nix run .#security-key-add" >&2; exit 1; }
             done
             touch $out
           '';
@@ -1655,6 +1679,103 @@
         '';
       };
 
+      # nix run .#security-key-add [-- <a note on the key>]
+      #
+      # Registers the security key that is plugged in for sudo
+      # (hosts/t14s/security-key.nix) and adds its line to
+      # hosts/t14s/security-keys; from the repo root, on the machine the key
+      # is in. A rebuild then makes sudo accept it.
+      #
+      # In place of pamu2fcfg by hand, for what that leaves to memory: the
+      # origin, which a registration is bound to and which is read here from
+      # the configuration that will check it, so the two cannot differ (a
+      # key registered under another origin simply never matches, with no
+      # error anywhere); the file's format; and which key a line belongs to,
+      # since nothing in a registration says.
+      #
+      # That is the serial number printed on a YubiKey's back, which the key
+      # gives ykman over the same FIDO interface without a touch (tried
+      # 2026-12-16 on a 5C NFC, firmware 5.4.3; neither pamu2fcfg nor the USB
+      # descriptor has it). An identifier, not a secret, and in the clear
+      # like the registration beside it. A key of another make, or a YubiKey
+      # set not to tell, has none to give, and then the note is asked for.
+      # ykman's complaints about the smart-card service, which is not running
+      # and not needed for this, are dropped.
+      #
+      # A key that is already in the file is refused. Every registration
+      # makes a new handle, so the file cannot answer that; the key can: each
+      # handle on file is put to it without asking for a touch (up=false),
+      # and it accepts only its own. pam_u2f finds the key for a handle the
+      # same way. Written 2026-12-16 with no key at hand, so that probe is
+      # untried; whatever it answers other than "mine" lets the registration
+      # go ahead.
+      securityKeyAdd =
+        let
+          u2f = t14s.config.security.pam.u2f.settings;
+        in
+        pkgs.writeShellApplication {
+          name = "security-key-add";
+          runtimeInputs = [
+            pkgs.pam_u2f
+            pkgs.libfido2
+            pkgs.yubikey-manager
+            pkgs.coreutils
+            pkgs.gnused
+          ];
+          text = ''
+            origin=${lib.escapeShellArg u2f.origin}
+            appid=${lib.escapeShellArg u2f.appid}
+            file=hosts/t14s/security-keys
+            [ -f "$file" ] || { echo "no $file here; run this from the repo root" >&2; exit 1; }
+
+            mapfile -t keys < <(fido2-token -L | cut -d: -f1)
+            case ''${#keys[@]} in
+              0) echo "no security key found; plug one in" >&2; exit 1 ;;
+              1) key=''${keys[0]} ;;
+              *) echo "''${#keys[@]} security keys are plugged in; leave only the one to add" >&2; exit 1 ;;
+            esac
+
+            count=0
+            while read -r registration note; do
+              case "$registration" in "" | "#"*) continue ;; esac
+              count=$((count + 1))
+              if printf '%s\n%s\n%s\n' "$(head -c 32 /dev/urandom | base64 -w0)" "$origin" "''${registration%%,*}" \
+                | fido2-assert -G -t up=false "$key" > /dev/null 2>&1; then
+                echo "this key is already registered: $note" >&2
+                exit 1
+              fi
+            done < "$file"
+
+            info=$(ykman info 2> /dev/null || true)
+            model=$(printf '%s\n' "$info" | sed -n 's/^Device type: *//p')
+            serial=$(printf '%s\n' "$info" | sed -n 's/^Serial number: *//p')
+            note=$*
+            if [ -n "$serial" ]; then
+              which="''${model:-YubiKey}, serial $serial''${note:+, $note}"
+            else
+              while [ -z "$note" ]; do
+                read -r -p "This key tells no serial number. Which key is it (say, 'on the keyring')? " note
+              done
+              which=$note
+            fi
+
+            echo "Touch the key when it blinks." >&2
+            registration=$(pamu2fcfg -n -o "$origin" -i "$appid") \
+              || { echo "the key made no registration; $file left as it was" >&2; exit 1; }
+            registration=''${registration#:}
+            case "$registration" in
+              ?*,?*,?*,*presence*) ;;
+              *) echo "pamu2fcfg printed no registration; $file left as it was" >&2; exit 1 ;;
+            esac
+
+            [ -z "$(tail -c1 "$file")" ] || echo >> "$file"
+            printf '%s %s, added %s\n' "$registration" "$which" "$(date +%F)" >> "$file"
+
+            echo "Added $which to $file, which now has $((count + 1))." >&2
+            echo "Next: sudo nixos-rebuild switch, then: sudo -k; sudo true" >&2
+          '';
+        };
+
       # nix run .#closure-diff -- <base-rev>
       #
       # Which packages change on metal between <base-rev> and the working
@@ -1988,6 +2109,10 @@
         closure-diff = {
           type = "app";
           program = lib.getExe closureDiff;
+        };
+        security-key-add = {
+          type = "app";
+          program = lib.getExe securityKeyAdd;
         };
         blocked-report = {
           type = "app";
