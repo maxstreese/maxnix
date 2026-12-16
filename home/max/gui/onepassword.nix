@@ -36,8 +36,8 @@
 #
 # `account` matters here and is easy to miss: a business account gives each
 # member a Private vault too, so a bare `vault = "Private"` is ambiguous
-# across two signed-in accounts. Naming the sign-in address settles it, and
-# a work key later is a third entry pointing at the other account.
+# across two signed-in accounts. Naming the sign-in address settles it. The
+# work key's entry does without, for the reason given beside it below.
 #
 # What agent.toml cannot do is choose a key per host — every listed key is
 # offered to every server. If that ever matters, ssh_config does it, with an
@@ -54,15 +54,20 @@
 # Everything below is a *public* key, which is not a secret, which is the
 # only reason signing can be declared in a repo at all.
 #
-# Two keys exist, scoped along different axes:
+# Three keys exist, scoped along different axes:
 #
 #   auth     "GitHub SSH Auth (maxstreese)"    one account on one host
+#   auth     the employer's Bitbucket          one account on one host
 #   signing  "Git Signing (max@streese.com)"   one identity, every host
 #
-# The auth key needs no configuration here: with an agent, the server
+# The auth keys need no configuration here: with an agent, the server
 # challenges and the agent offers keys until one is recognised, so nothing
-# local has to say which key belongs to GitHub. Signing is the opposite —
+# local has to say which key belongs to which host. Signing is the opposite —
 # nobody challenges, so the key has to be named.
+#
+# The Bitbucket key (2026-12-16) is the employer's and lives in the business
+# account, to leave with the job. Commits pushed there still go out as
+# max@streese.com under the signing key: one identity, every host.
 #
 # `allowedSigners` is what makes local verification work. Without it even
 # your own commits cannot be verified on this machine and you are trusting
@@ -83,14 +88,26 @@
     settings."*".IdentityAgent = "~/.1password/agent.sock";
   };
 
-  # The auth key, for reference; the agent serves it and nothing here needs
-  # to name it:
-  #   ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAINwdtUM7OJgowEZ1bP8EDspvnvKJucZhmqkibDZ1srpz
+  # The auth keys, for reference; the agent serves them and nothing here
+  # needs to name them:
+  #   GitHub     ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAINwdtUM7OJgowEZ1bP8EDspvnvKJucZhmqkibDZ1srpz
+  #   Bitbucket  ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIIkpL3b/L57Io0zqDN37ju2plw3NvetASY/5dleSHW/Z
+  #
+  # The Bitbucket entry names its item by ID and gives no account: the item's
+  # title holds the work address and the account's sign-in address the
+  # employer's name, and this repo is public. Neither is needed. An ID is
+  # exact, and only the business account has a vault called Employee, so the
+  # ambiguity `account` settles for Private does not arise. Second, so both
+  # auth keys are offered before the signing key.
   xdg.configFile."1Password/ssh/agent.toml".text = ''
     [[ssh-keys]]
     item = "GitHub SSH Auth (maxstreese)"
     vault = "Private"
     account = "my.1password.com"
+
+    [[ssh-keys]]
+    item = "ve2s54djyqxb24mrpxxblw4ibq"
+    vault = "Employee"
 
     [[ssh-keys]]
     item = "Git Signing (max@streese.com)"
