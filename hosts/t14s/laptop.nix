@@ -180,4 +180,12 @@
       Install.WantedBy = [ "timers.target" ];
     };
   };
+
+  # Dictation transcribes on the Radeon: voxtype's Vulkan build in place of
+  # the plain one the desktop installs (../../home/max/desktop/voxtype.nix,
+  # which has the measurement: about 9 s for a 10 s clip against 150 s on the
+  # CPU). Here because it is a fact about this laptop's graphics. The dev VM
+  # inherits it and has no Vulkan device; untried there, and dictation has no
+  # microphone in it anyway.
+  home-manager.users.max.services.voxtype.package = pkgs.voxtype-vulkan;
 }

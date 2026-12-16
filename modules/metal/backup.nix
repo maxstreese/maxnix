@@ -206,6 +206,11 @@ in
         "/persist/var/cache/restic-backups-maxnix"
         "/home/*/.local/share/Trash"
 
+        # Voxtype's speech models (../../home/max/desktop/voxtype.nix): half a
+        # gigabyte it downloads again by itself. Its meeting transcripts, in
+        # the directory beside this one, stay in.
+        "/home/*/.local/share/voxtype/models"
+
         # Steam. Tens of gigabytes of game data that Valve will happily send
         # again, and the single biggest thing on this machine — see the 12.5
         # GiB closure note in the README for the scale of what is already

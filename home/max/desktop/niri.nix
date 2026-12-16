@@ -296,6 +296,15 @@ in
         ];
         "Mod+D" = command "Run an Application" [ "fuzzel" ];
 
+        # Dictation (./voxtype.nix): the first press starts recording, the
+        # second ends it and the text is typed where the focus is. Shift+D
+        # beside the launcher's D; a letter, per the rule for `de`.
+        "Mod+Shift+D" = command "Start or Stop Dictation" [
+          "voxtype"
+          "record"
+          "toggle"
+        ];
+
         # ── Dux Modular Shell ──────────────────────────────────────────────
         #
         # Reproduced from inputs.dms.homeModules.niri, which we cannot import

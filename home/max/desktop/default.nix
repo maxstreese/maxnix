@@ -15,6 +15,7 @@
     ./nautilus.nix
     ./claude-desktop.nix
     ./cursor.nix
+    ./voxtype.nix
   ];
 
   # The launcher the niri config spawns, and the clipboard tools. The
