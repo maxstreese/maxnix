@@ -28,6 +28,20 @@
 {
   programs.ghostty.enable = true;
 
+  # epoll, not io_uring (which `auto` picks). A thread that waits for events
+  # in io_uring is counted by the kernel as waiting for I/O, and ghostty
+  # keeps two such threads per window, so with five windows open and the
+  # NVMe idle this machine read 34% iowait across all cores and 88% I/O
+  # pressure (2026-12-17, ghostty 1.4.0, kernel 6.18.66): every "CPU busy"
+  # and every PSI graph was wrong by that much. The kernel has an opt-out
+  # since 6.15 (IORING_ENTER_NO_IOWAIT); libxev, ghostty's event loop, does
+  # not pass it yet (docs/blocked.toml, `ghostty-io-uring-iowait`). ghostty's
+  # own docs find no difference between the two backends in memory, CPU or
+  # latency. Read only at start, and every window lives in the one service:
+  # a change here arrives when that restarts, which closes them all, or at
+  # the next login. README "Findings worth keeping".
+  programs.ghostty.settings.async-backend = "epoll";
+
   # Colours from the shell: DMS generates this file from the wallpaper
   # through matugen, as it does for niri's focus ring, and until 2026-12-07
   # nothing loaded it, so the terminal sat in ghostty's default colours

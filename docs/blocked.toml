@@ -150,6 +150,14 @@ check = { command = '''
 ''' }
 
 [[entry]]
+id = "ghostty-io-uring-iowait"
+title = "Run ghostty on its default io_uring backend without it reading as I/O wait"
+upstream = "https://github.com/mitchellh/libxev/pull/258 (an opt-in for IORING_ENTER_NO_IOWAIT; open and unreviewed as of 2026-12-17; issue: https://github.com/mitchellh/libxev/issues/216)"
+workaround = "home/max/desktop/ghostty.nix: async-backend = epoll"
+then = "Merged in libxev is not in ghostty: the PR leaves the option off by default and ghostty has to set it. Once the pinned ghostty does, drop async-backend, restart ghostty's service, and check with a few windows open that iowait and /proc/pressure/io stay near zero; if they do not, keep epoll"
+check = { github-pr-merged = "mitchellh/libxev#258" }
+
+[[entry]]
 id = "claude-desktop-nixpkgs"
 title = "Take Claude Desktop from nixpkgs"
 upstream = "https://github.com/NixOS/nixpkgs/pull/587988 (the newest of three open attempts as of 2026-11-23)"

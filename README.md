@@ -282,14 +282,23 @@ start is not a loss: it is the empty head block opened at shutdown, and a WAL
 block writes its `meta.json` only once it holds a trace. The suite allows that
 line and no other replay failure.
 
-**I/O wait near 30% with an idle disk is ghostty, not load.** ghostty waits
-for events in io_uring, and the kernel counts a thread sleeping there as
-waiting for I/O. So `node_cpu_seconds_total{mode="iowait"}` sits around 30% of
-all cores and `/proc/pressure/io` around 70%, all of it inside
-`app-com.mitchellh.ghostty.service`, while the NVMe does a few writes a second
-(2026-12-02, ghostty 1.4.0, kernel 6.18). Any "CPU busy" computed as
-`1 - idle` is wrong by that much on this machine: subtract iowait too, and
-judge the disk by `node_disk_*`.
+**I/O wait near 30% with an idle disk was ghostty on io_uring, not load.**
+ghostty's default backend waits for events in io_uring, and the kernel counts
+a thread sleeping there with requests pending as waiting for I/O. So
+`node_cpu_seconds_total{mode="iowait"}` sat around 30% of all cores and
+`/proc/pressure/io` around 70%, all of it inside
+`app-com.mitchellh.ghostty.service`, while the NVMe did a few writes a second
+(2026-12-02, ghostty 1.4.0, kernel 6.18). It grows with the windows, two
+threads in `io_cqring_wait` each (`renderer` and `io`): with five open it was
+34% and 88% (2026-12-17). The kernel calls this intended and offers an opt-out,
+`IORING_ENTER_NO_IOWAIT`, since 6.15; libxev, ghostty's event loop, does not
+pass it yet (`docs/blocked.toml`, `ghostty-io-uring-iowait`). Until it does,
+`async-backend = epoll` in `home/max/desktop/ghostty.nix`: an instance started
+that way beside the service had its `io` thread in `do_epoll_wait` and none in
+`io_cqring_wait`. Any other program that idles in io_uring reads the same way
+(QEMU's event loop was reported for it in 2026-04), so a "CPU busy" is still
+best computed without iowait, as the Calls dashboard does, and the disk judged
+by `node_disk_*`.
 
 **`increase()` over Claude Code's counters loses every session's first
 sample.** Each session exports its own series (`session_id` is a label), and
