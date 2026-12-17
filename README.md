@@ -313,8 +313,27 @@ and 1,089 changed lines where the series hold 2,136; tokens were 3 % low
 born in the window repairs lines, but overshoots cost and tokens ($80.13).
 So the dashboard takes cost and tokens from the events
 (`sum_over_time(… | event_name="api_request" | unwrap cost_usd [24h])`),
-counts sessions as series that appeared in the window, and uses the
-`first_over_time()` correction only for lines changed, which no event carries.
+and uses the `first_over_time()` correction only for lines changed, which no
+event carries.
+
+**Claude Code's line and session counters measure less than their names
+say.** `claude_code_lines_of_code_count_total` counts what the Edit and Write
+tools change and nothing a shell command does. Over 24 h the dashboard's 420
+lines were exactly the sum of the Edit and Write patches in the transcripts
+under `~/.claude/projects` (+417 −3), from two of the seven sessions that
+talked to the model; the other five count as zero, though four of them had
+run 4 to 128 Bash calls each, one of those a commit of 40 insertions and 9
+deletions made by a script (`t14s`, 2026-12-17). No event carries shell edits either,
+so the panel is named for what it is, a lower bound. And
+`claude_code_session_count_total` gets a series when a process starts, not
+when a session does: `/clear` begins a new `session_id` without one, so
+counting series born in the window gave 3 and left out the session begun
+that way. The dashboard now counts the `session_id`s that sent an
+`api_request` event in the window (7, the same as the transcripts with a
+reply in them). That is sessions active, not started: one kept open for a
+week counts on each day it is used. A session that only received a prompt and
+never reached the model (two that day, each a lone `user_prompt` event) is
+left out, as it is from cost and tokens.
 
 **The weekly store optimiser breaks programs that check a running binary.**
 `nix.optimise` replaces identical files in the store with hardlinks, files in

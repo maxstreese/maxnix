@@ -64,8 +64,8 @@
     },
     {
       "datasource": {
-        "type": "prometheus",
-        "uid": "prometheus"
+        "type": "loki",
+        "uid": "loki"
       },
       "fieldConfig": {
         "defaults": {
@@ -82,15 +82,16 @@
       "targets": [
         {
           "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
+            "type": "loki",
+            "uid": "loki"
           },
-          "expr": "count(last_over_time({__name__=~\"claude_code_session_count.*\"}[$__range]) unless {__name__=~\"claude_code_session_count.*\"} offset $__range) or vector(0)",
-          "instant": true,
+          "expr": "count(sum by (session_id) (count_over_time({service_name=\"claude-code\"} | event_name=\"api_request\" [$__range]))) or vector(0)",
+          "queryType": "instant",
           "refId": "A"
         }
       ],
-      "title": "Sessions started",
+      "title": "Sessions active",
+      "description": "Sessions that made at least one API request in the range, counted by session_id in the events. Not sessions started: a long-running session counts on every day it is used. The session-count metric cannot say either, because /clear begins a new session without one.",
       "type": "stat"
     },
     {
@@ -121,7 +122,8 @@
           "refId": "A"
         }
       ],
-      "title": "Lines changed",
+      "title": "Lines changed by Edit and Write",
+      "description": "Lines added and removed through Claude Code's Edit and Write tools only. Whatever a session changes through a shell command (sed, a script, a formatter, a generator, git) is not counted, and no telemetry carries it, so read this as a lower bound.",
       "type": "stat"
     },
     {
