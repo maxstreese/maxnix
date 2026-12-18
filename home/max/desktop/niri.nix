@@ -189,24 +189,17 @@ in
       #
       # ── A click on a notification brings its window forward ────────────
       #
-      # Without this it did nothing visible. An app may raise its own window
-      # only with an activation token, and the notification daemon is meant
-      # to hand one over with the click. Quickshell 0.3.2 under DMS did
-      # not: a click recorded on the session bus (2026-11-28) sent
-      # ActionInvoked and NotificationClosed and no ActivationToken. The app
-      # then asks with a token it made itself, from a serial niri does not
-      # accept, and niri drops the request. This has niri honour those.
-      #
-      # The price is focus-stealing protection: any app that asks gets the
-      # focus, click or no click. A workaround, so it is in
-      # docs/blocked.toml (quickshell-notification-activation).
-      #
-      # Probably no longer needed: since DMS 2.2.0 (locked 2026-12-18) the
-      # shell runs on dux-qt-runtime, Dux's fork of Quickshell, whose source
-      # emits ActivationToken before ActionInvoked. Read, not yet seen on
-      # the bus, so the switch stays until the click test in that entry's
-      # `then` has been done.
-      debug.honor-xdg-activation-with-invalid-serial = { };
+      # Nothing here does that any more, on purpose. An app may raise its
+      # own window only with an activation token, which the notification
+      # daemon hands over with the click. Quickshell 0.3.2 under DMS sent
+      # none, so until 2026-12-18 this file set
+      # debug.honor-xdg-activation-with-invalid-serial, at the price of
+      # focus-stealing protection. Since DMS 2.2.0 the shell runs on
+      # dux-qt-runtime, which sends the token: with the switch off, a click
+      # on a Slack notification put ActivationToken before ActionInvoked on
+      # the session bus and niri jumped to Slack (2026-12-18). If clicks go
+      # dead again, look at the bus first:
+      # `dbus-monitor "interface='org.freedesktop.Notifications'"`.
 
       binds = workspaceBinds // {
         "Mod+Q".close-window = { };
