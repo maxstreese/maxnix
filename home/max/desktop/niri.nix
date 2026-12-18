@@ -191,7 +191,7 @@ in
       #
       # Without this it did nothing visible. An app may raise its own window
       # only with an activation token, and the notification daemon is meant
-      # to hand one over with the click. Quickshell 0.3.2 under DMS does
+      # to hand one over with the click. Quickshell 0.3.2 under DMS did
       # not: a click recorded on the session bus (2026-11-28) sent
       # ActionInvoked and NotificationClosed and no ActivationToken. The app
       # then asks with a token it made itself, from a serial niri does not
@@ -199,8 +199,13 @@ in
       #
       # The price is focus-stealing protection: any app that asks gets the
       # focus, click or no click. A workaround, so it is in
-      # docs/blocked.toml (quickshell-notification-activation) with the
-      # upstream change that makes it unnecessary.
+      # docs/blocked.toml (quickshell-notification-activation).
+      #
+      # Probably no longer needed: since DMS 2.2.0 (locked 2026-12-18) the
+      # shell runs on dux-qt-runtime, Dux's fork of Quickshell, whose source
+      # emits ActivationToken before ActionInvoked. Read, not yet seen on
+      # the bus, so the switch stays until the click test in that entry's
+      # `then` has been done.
       debug.honor-xdg-activation-with-invalid-serial = { };
 
       binds = workspaceBinds // {

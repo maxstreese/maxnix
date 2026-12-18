@@ -545,8 +545,13 @@ in
               machine.log(machine.succeed(
                   "journalctl -b --no-pager -u greetd.service | tail -n 80"
               ))
+              # By user, not by process name: the names are the store
+              # wrappers', cut to 15 characters (`.dms-greeter-wr`), and the
+              # UI stopped being a `quickshell` process when DMS 2.2.0
+              # embedded its runtime. Everything `greeter` runs is the
+              # compositor and the greeter.
               machine.log(machine.succeed(
-                  "journalctl -b --no-pager _COMM=niri _COMM=dms-greeter _COMM=quickshell | tail -n 80 || true"
+                  "journalctl -b --no-pager _UID=$(id -u greeter) | tail -n 80 || true"
               ))
               raise
     '';

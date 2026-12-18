@@ -72,10 +72,22 @@ check = { nix = '''
 [[entry]]
 id = "quickshell-notification-activation"
 title = "Let a click on a notification focus its window without loosening niri"
-upstream = "https://github.com/quickshell-mirror/quickshell/pull/1351"
+upstream = "https://github.com/duxlabs-dev/dux-qt-runtime"
 workaround = "home/max/desktop/niri.nix: debug.honor-xdg-activation-with-invalid-serial, which lets any app take the focus"
-then = "Once the pinned Quickshell sends an ActivationToken with a notification's action (merged is not released: 0.3.2 does not), and DMS needs nothing more for it, drop the niri switch and check that a click on a Thunderbird and a Slack notification still brings the window forward"
-check = { github-pr-merged = "quickshell-mirror/quickshell#1351" }
+then = "Drop the niri switch and check that a click on a Thunderbird and a Slack notification still brings the window forward; `dbus-monitor \"interface='org.freedesktop.Notifications'\"` shows whether ActivationToken precedes ActionInvoked"
+# Until DMS 2.2.0 this waited on quickshell-mirror/quickshell#1351 (open on
+# 2026-12-18). Since then the shell embeds Dux's fork of Quickshell, so what
+# counts is that fork's notification server, at the revision the dms input
+# locks, and no longer what upstream Quickshell merges or releases.
+check = { command = '''
+  src=$(nix eval --raw --impure --expr '(builtins.getFlake (toString ./.)).inputs.dms.inputs.dux-qt-runtime.outPath' 2>/dev/null) || exit 2
+  f=$src/src/services/notifications/notification.cpp
+  [ -f "$f" ] || { echo "no $f; the runtime's notification server moved, look by hand"; exit 2; }
+  if grep -q 'emit server->ActivationToken' "$f"; then
+    echo "the dux-qt-runtime DMS locks emits ActivationToken with a notification's action"; exit 0
+  fi
+  echo "the dux-qt-runtime DMS locks sends no ActivationToken"; exit 1
+''' }
 
 [[entry]]
 id = "renovate-flake-tags"

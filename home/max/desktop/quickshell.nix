@@ -5,11 +5,18 @@
 # Quickshell was on the list; this is where that starts, with DMS still doing
 # the real work and this running only when asked.
 #
-# The module is already enabled and the package already installed — DMS's home
-# module sets `programs.quickshell.enable` and `package` for its own sake. What
-# it does not set is a config: `configs` is empty, `activeConfig` is null and
-# `systemd.enable` is false. So adding a config here places files and starts
-# nothing.
+# Enabled here since 2026-12-18. Until DMS 2.2.0 its home module set
+# `programs.quickshell.enable` and `package` for its own sake and this file
+# rode on that; 2.2.0 embeds its own fork of Quickshell (dux-qt-runtime) in the
+# `dms` binary and dropped both, which left `configs` below deploying nothing,
+# silently: the option still existed, only its `mkIf enable` was false.
+#
+# So the scratchpad runs on nixpkgs' Quickshell and DMS on Dux's fork of it.
+# QML written here against upstream's API is what is being learned; what the
+# fork adds is not available to it.
+#
+# Enabling places the package and the config and starts nothing: `activeConfig`
+# is null and `systemd.enable` is false.
 {
   config,
   osConfig,
@@ -21,6 +28,8 @@ let
   configDir = "${dev.clonePath}/home/max/quickshell";
 in
 {
+  programs.quickshell.enable = true;
+
   programs.quickshell.configs.maxnix =
     if dev.liveConfig then
       # The whole point of the option: a store path that is *itself* a symlink

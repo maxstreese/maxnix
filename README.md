@@ -81,7 +81,7 @@ credentials from there. No credential is in this repo, and none ever should be.
 | host, for now | Ubuntu 24.04, GNOME Wayland. Needs a Nix daemon, `/dev/kvm` and — for the GPU tier — a render node; both at mode 0666 so sandboxed builds can use KVM |
 | distro | NixOS, `nixpkgs-unstable`, pinned by `flake.lock` |
 | compositor | niri 26.04 |
-| shell toolkit | Quickshell 0.3.0 |
+| shell toolkit | Quickshell, twice: Dux's fork of it (`dux-qt-runtime`, from master after 0.3.2), embedded in the shell and the greeter since DMS 2.2.0; and 0.3.2 from nixpkgs, for Dux Calendar and `qs-dev` |
 | shell | Dux Modular Shell (bar, launcher, notifications, power menu) |
 | greeter | DMS Greeter (Quickshell UI hosted in niri) |
 | terminal | ghostty, opened through its D-Bus-activated systemd service; its colours are the palette DMS generates from the wallpaper |
@@ -734,8 +734,9 @@ input that follows nixpkgs is rebuilt at every lock refresh. The two ways
 out are the package from nixpkgs once it has one (bootvine), or upstream's
 release binary, pinned by hash and patched for the store (aoe,
 `home/max/core/aoe.nix`), which nixpkgs itself does for much of what is in
-this closure. What is left compiling per run is the Dux shell, greeter and
-their Quickshell, four to five minutes.
+this closure. What is left compiling per run is the Dux shell, the greeter
+and the Quickshell fork each embeds (`dux-qt-runtime`, locked once by each,
+so built twice), four to five minutes.
 
 **A repacked Electron app keeps Chromium's sandbox without `--no-sandbox`
 (2026-11-23).** Community recipes for Claude Desktop start it with
