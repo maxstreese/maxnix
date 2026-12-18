@@ -260,6 +260,10 @@ in
 
         # Sizing, and the two floating/tiling escape hatches.
         "Mod+R".switch-preset-column-width = { };
+        # The same for a window's height within its column, and the way back
+        # to the even split. niri's own default keys for both.
+        "Mod+Shift+R".switch-preset-window-height = { };
+        "Mod+Ctrl+R".reset-window-height = { };
         "Mod+F".maximize-column = { };
         "Mod+Shift+F".fullscreen-window = { };
         "Mod+Comma".consume-or-expel-window-left = { };
