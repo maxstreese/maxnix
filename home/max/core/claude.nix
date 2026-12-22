@@ -138,6 +138,30 @@ let
     ''
     + builtins.readFile ./claude/claude-probe.sh;
   };
+
+  # `chat`: Claude Code for what belongs to no repository, in ~/chat
+  # (2026-12-22). That work went to claude.ai or the desktop app's Chat
+  # until then, whose web fetch and code execution run at Anthropic: they
+  # reach nothing behind a login or the VPN and are refused by sites that
+  # block Anthropic's addresses. Here the tools are this machine's.
+  #
+  # One directory because Claude Code keys transcripts and memory by the
+  # directory a session starts in: every chat is then in one history,
+  # `chat -r` to search and resume, `chat -c` for the last one, and none of
+  # them among a repository's sessions. `claude` from the PATH, as above, so
+  # it is the wrapper with telemetry. Outside aoe, whose sessions start as
+  # git worktrees (./aoe.nix).
+  #
+  # **Gives up** what claude.ai keeps: the history on the phone, Projects,
+  # voice, Research. /remote-control would bring back the first.
+  chat = pkgs.writeShellApplication {
+    name = "chat";
+    text = ''
+      mkdir -p "$HOME/chat/scratch"
+      cd "$HOME/chat"
+      exec claude "$@"
+    '';
+  };
 in
 {
   # Through Home Manager's programs.claude-code since 2026-11-10, so MCP
@@ -259,7 +283,42 @@ in
   home.packages = [
     claudeWithout
     claudeProbe
+    chat
   ];
+
+  # What Claude is told in ~/chat, and what it may do there without asking.
+  # Both are store symlinks: "always allow" on a prompt writes
+  # settings.local.json beside this one, which stays the machine's own.
+  home.file."chat/CLAUDE.md".source = ./claude/chat.md;
+
+  # Looking things up is what a chat is for, so the web and the reading half
+  # of the account's connectors do not prompt. Everything that changes
+  # something still does: Bash (curl included), file edits, and the
+  # connectors' sending and writing tools. Named one by one because a
+  # connector's read and write tools share a prefix; one that is renamed
+  # upstream goes back to prompting, nothing worse.
+  home.file."chat/.claude/settings.json".text = builtins.toJSON {
+    permissions.allow = [
+      "WebSearch"
+      "WebFetch"
+      "mcp__claude_ai_Gmail__search_threads"
+      "mcp__claude_ai_Gmail__get_thread"
+      "mcp__claude_ai_Gmail__get_message"
+      "mcp__claude_ai_Google_Calendar__list_calendars"
+      "mcp__claude_ai_Google_Calendar__list_events"
+      "mcp__claude_ai_Google_Calendar__search_events"
+      "mcp__claude_ai_Google_Calendar__get_event"
+      "mcp__claude_ai_Google_Drive__search_files"
+      "mcp__claude_ai_Google_Drive__list_recent_files"
+      "mcp__claude_ai_Google_Drive__get_file_metadata"
+      "mcp__claude_ai_Google_Drive__read_file_content"
+      "mcp__claude_ai_Slack__slack_search_public_and_private"
+      "mcp__claude_ai_Slack__slack_search_channels"
+      "mcp__claude_ai_Slack__slack_search_users"
+      "mcp__claude_ai_Slack__slack_read_channel"
+      "mcp__claude_ai_Slack__slack_read_thread"
+    ];
+  };
 
   # Until 2026-11-10 the server was registered once through `claude mcp add
   # --scope user`, which left an entry in ~/.claude.json pointing at

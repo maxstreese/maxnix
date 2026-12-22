@@ -298,6 +298,32 @@ in
         ];
         "Mod+D" = command "Run an Application" [ "fuzzel" ];
 
+        # Claude Code in ~/chat, for what belongs to no repository
+        # (../core/claude.nix, `chat`). A for "ask": C, the obvious letter,
+        # is the clipboard's. Shift+A opens the picker over all earlier
+        # chats instead of a new one.
+        #
+        # `+new-window` here, unlike Mod+T: it takes a command, and the
+        # directory it sends along does not matter because `chat` changes
+        # into its own. The window is one of the running ghostty service's,
+        # whose PATH has the user profile, and it closes when claude exits
+        # (measured 2026-12-22, ghostty 1.4.0).
+        "Mod+A" = command "Open a Chat with Claude" [
+          "ghostty"
+          "+new-window"
+          "--title=chat"
+          "-e"
+          "chat"
+        ];
+        "Mod+Shift+A" = command "Resume a Chat with Claude" [
+          "ghostty"
+          "+new-window"
+          "--title=chat"
+          "-e"
+          "chat"
+          "--resume"
+        ];
+
         # Dictation (./voxtype.nix): the first press starts recording, the
         # second ends it and the text is typed where the focus is. Shift+D
         # beside the launcher's D; a letter, per the rule for `de`.
