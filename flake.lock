@@ -116,11 +116,11 @@
     "dms-plugins-hthienloc": {
       "flake": false,
       "locked": {
-        "lastModified": 1798055396,
-        "narHash": "sha256-q9yPuT9wfBQUbtGTaCkgPmzZbr0kVEXPNzxUPL0hkqw=",
+        "lastModified": 1798177130,
+        "narHash": "sha256-KA/DWNML1krh9v9Gvgr2WLnHYH2BLmu+V3AVlH2wKFE=",
         "owner": "hthienloc",
         "repo": "dms-plugins",
-        "rev": "cbac590a0ade1fac239972e829de9dd1c5ad4fd7",
+        "rev": "4d4080c414505eaca9e9b2c9736614d3df4c45ad",
         "type": "github"
       },
       "original": {
@@ -394,11 +394,11 @@
     },
     "nixpkgs": {
       "locked": {
-        "lastModified": 1797493581,
-        "narHash": "sha256-HMxPvn+E8xe2pPmMSAfY5wTMsLiTMo8adcwFCTZ0T9A=",
+        "lastModified": 1798117420,
+        "narHash": "sha256-3JbMOm22c9+edqJPdHHyrNy2zn7h1H2W5NJuYBT8C/M=",
         "owner": "NixOS",
         "repo": "nixpkgs",
-        "rev": "1e69be93f90631933f1b6cb823bc985c152d2575",
+        "rev": "c6886d43ba48ee635b6fdd0959ce725b4d72efd2",
         "type": "github"
       },
       "original": {
