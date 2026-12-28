@@ -82,6 +82,7 @@
   maxnix.dev.awsConfig.enable = true;
   maxnix.dev.kubeConfig.enable = true;
   maxnix.claude.grafanaWork.enable = true;
+  maxnix.claude.workMcp.enable = true;
   maxnix.backup.enable = true;
 
   # Swap in RAM, compressed: pages that sit unused are packed with zstd

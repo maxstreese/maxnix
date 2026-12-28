@@ -89,7 +89,7 @@ credentials from there. No credential is in this repo, and none ever should be.
 | browser | Firefox, with 1Password, Vimium and uBlock Origin preinstalled by policy and allowed in private windows too; default for links |
 | apps | Spotify, Slack, Discord, Teams (`teams-for-linux`), Claude Code, Claude Desktop — each signs in once via the browser, Teams in its own window |
 | OBS Studio | with its WebSocket server switched on and `obs-cmd` wrapped to find the port and generated password itself, so an agent in a terminal can drive a running OBS (`obs-cmd info`, `scene`, `recording`, `save-screenshot`, …). `home/max/desktop/obs.nix`; the first screen-capture source still needs a person for the portal's picker |
-| Claude Code's MCP servers | `grafana-local` (this machine's Prometheus, Loki, Tempo and dashboards), `grafana-work` (the same mcp-grafana against the employer's Grafana, address and token from sops, on `t14s` only) and `nixos` (mcp-nixos: options and packages from the public NixOS indexes), declared in `home/max/core/claude.nix` |
+| Claude Code's MCP servers | `grafana-local` (this machine's Prometheus, Loki, Tempo and dashboards), `grafana-work` (the same mcp-grafana against the employer's Grafana, address and token from sops, on `t14s` only) and `nixos` (mcp-nixos: options and packages from the public NixOS indexes), declared in `home/max/core/claude.nix`; on `t14s` also the employer's hosted servers, their names and addresses one sops secret that the `claude` wrapper passes as `--mcp-config` |
 | Claude Code's own configuration | my rules (`~/.claude/rules/`: `git.md`, and `questions.md`, a question gets an answer and not an edit), `claude-without <rule>` for a session without one of them and `claude-probe <rule>` to measure whether it is still needed, the `/commit` skill, the status line, and settings: the commit trailer, fullscreen TUI, no idle compaction, transcripts kept ten years instead of 30 days, the duckdb-skills plugin. In `home/max/core/claude.nix` and `home/max/core/claude/`; `settings.json` stays writable and only declared keys are reset at activation |
 | games | Steam, as a system module: it needs the 32-bit graphics stack and controller udev rules |
 | vpn | Twingate, as a system daemon; `twingate setup` once, then `twingate start`. Until then the unit sits in `failed`, by design |
@@ -1423,6 +1423,17 @@ activation puts the declared file back, writable, each time. A rebuild
 therefore returns the current context to the declared one, the integration
 cluster, and never leaves a shell pointed at production; a context added by
 hand belongs in the secret, or it is gone at the next rebuild.
+The third is **Claude Code's hosted work MCP servers**
+(`maxnix.claude.workMcp`, secret `claude-work-mcp`, on for `t14s`): the JSON
+that `claude --mcp-config` reads, a name and an https address per server.
+It holds no credential, since each server is signed in to once through the
+browser from `/mcp`; it is a secret only because the names say what the
+employer runs, which is also why these are not in `programs.claude-code.mcpServers`,
+whose content lands in the store and this repo. A second wrapper around
+`claude` in `home/max/core/claude.nix` puts `--mcp-config=<the secret>` in
+front of every invocation when the file can be read. Such servers go by
+their bare names (`mcp__<name>__*`, not `plugin:hm:<name>`) and
+`claude mcp list` does not show them; `/mcp` in a session does.
 
 `nix run .#secret-set -- <name> <op-reference>` puts one value from 1Password
 into whichever of the two files the machine reads it from (with `--host

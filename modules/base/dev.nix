@@ -104,6 +104,16 @@
     and service-account token read from sops when the server starts
   '';
 
+  # More MCP servers for Claude Code that belong to the employer: hosted
+  # ones, each no more than a name and an address, signed in to through the
+  # browser. Which they are would say what the employer runs, so the whole
+  # list is one sops secret, wired per host (../../hosts/t14s/secrets.nix)
+  # and handed to Claude Code by ../../home/max/core/claude.nix.
+  options.maxnix.claude.workMcp.enable = lib.mkEnableOption ''
+    Claude Code's hosted work MCP servers, their names and addresses read
+    from one sops secret, `claude-work-mcp`, when a session starts
+  '';
+
   options.maxnix.dev.containerRegistries = lib.mkOption {
     type = lib.types.listOf lib.types.str;
     default = [ ];

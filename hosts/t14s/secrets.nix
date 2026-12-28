@@ -102,6 +102,11 @@
 #       once per name in maxnix.dev.containerRegistries
 #   grafana-work-url, grafana-work-token
 #       the URL whole, scheme included, as mcp-grafana's GRAFANA_URL
+#   claude-work-mcp
+#       Claude Code's hosted work MCP servers, whole: the JSON that
+#       `claude --mcp-config` reads, {"mcpServers": {"<name>": {"type":
+#       "http", "url": "…"}, …}}. A server more is an edit in 1Password and
+#       a secret-set run
 #   aws-config
 #       the whole of ~/.aws/config, from a multi-line field
 #   kube-config
@@ -142,7 +147,7 @@ let
     awsConfig
     kubeConfig
     ;
-  inherit (config.maxnix.claude) grafanaWork;
+  inherit (config.maxnix.claude) grafanaWork workMcp;
 
   # The Drive secrets only for an rclone: repository; a local one, as in
   # checks.metal-boots, needs the password alone.
@@ -258,6 +263,15 @@ in
           owner = "max";
         };
         grafana-work-token = {
+          owner = "max";
+        };
+      })
+      # Claude Code's hosted work MCP servers, whole (see "One value, or a
+      # whole file" above): names and addresses, no credentials, since each
+      # is signed in to through the browser. Read by `claude` as max when a
+      # session starts (../../home/max/core/claude.nix).
+      (lib.mkIf workMcp.enable {
+        claude-work-mcp = {
           owner = "max";
         };
       })

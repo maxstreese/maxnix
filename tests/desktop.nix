@@ -105,6 +105,7 @@ in
       maxnix.dev.awsConfig.enable = lib.mkForce false;
       maxnix.dev.kubeConfig.enable = lib.mkForce false;
       maxnix.claude.grafanaWork.enable = lib.mkForce false;
+      maxnix.claude.workMcp.enable = lib.mkForce false;
       maxnix.backup.enable = lib.mkForce false;
       # No sops key on a test node: Grafana generates its password here.
       maxnix.observability.grafanaAdminPasswordFromSops = lib.mkForce false;

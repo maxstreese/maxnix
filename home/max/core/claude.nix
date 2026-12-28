@@ -1,6 +1,6 @@
 # Claude Code, and what ties it to this machine: telemetry into the local
 # observability stack, its MCP servers, grafana-local, grafana-work and
-# nixos, and my own
+# nixos, the employer's hosted ones from a sops secret, and my own
 # rule, skill, status line and settings (./claude).
 #
 # Unfree: the allow-list entry is in ../../../modules/base/default.nix, next to
@@ -55,6 +55,9 @@ let
     inherit (pkgs.claude-code) meta;
   };
 
+  # Wrapped to send telemetry when the observability stack is on.
+  claude = if observability.enable then claudeWithTelemetry else pkgs.claude-code;
+
   # mcp-grafana against the local Grafana, with its write tools: the token
   # is an Editor's, so the agent can build dashboards to iterate on before
   # grafana-capture puts them in the repo (modules/base/observability,
@@ -98,6 +101,42 @@ let
       exec mcp-grafana "$@"
     '';
   };
+
+  # The employer's hosted MCP servers (maxnix.claude.workMcp, on for t14s).
+  # Each is a name and an https address, signed in to once through the
+  # browser from /mcp, with the token kept by Claude Code in ~/.claude; no
+  # credential is declared anywhere. They are not in mcpServers below
+  # because that is written to the store and this repo, which is public and
+  # does not say what the employer runs. So the list is one sops secret, a
+  # JSON file in the shape `claude --mcp-config` reads
+  # (../../../hosts/t14s/secrets.nix), and this second wrapper puts that
+  # flag in front of every invocation.
+  #
+  # Measured 2026-12-28 with Claude Code 2.1.358: the flag is accepted
+  # ahead of a subcommand (`claude --mcp-config=… mcp list`) and of a
+  # prompt, and a session then lists the servers as needs-auth until signed
+  # in. With `=`, because the option takes several values and, given a
+  # space, would take the prompt that follows as another file. Such servers
+  # go by their bare names, mcp__<name>__*, not plugin:hm:<name>, and
+  # `claude mcp list` does not show them.
+  #
+  # Only where the file can be read, so a session still starts when the
+  # secret is not there, a boot without the key for one.
+  claudeWithWorkMcp =
+    let
+      servers = osConfig.sops.secrets.claude-work-mcp.path;
+    in
+    pkgs.symlinkJoin {
+      pname = "claude-code";
+      inherit (pkgs.claude-code) version;
+      paths = [ claude ];
+      nativeBuildInputs = [ pkgs.makeWrapper ];
+      postBuild = ''
+        wrapProgram $out/bin/claude \
+          --run 'if [ -r ${servers} ]; then set -- --mcp-config=${servers} "$@"; fi'
+      '';
+      inherit (pkgs.claude-code) meta;
+    };
 
   # nixpkgs' mcp-nixos, with its fastmcp built without running fastmcp's
   # test suite. mcp-nixos builds its own fastmcp against the MCP SDK's 1.x
@@ -205,8 +244,10 @@ in
     # for OAuth against the same Claude account as the web app. The resulting
     # token is kept in ~/.claude, since Linux gets no keychain integration.
     # An API key via `op read` works too, if that is ever preferred.
-    # Wrapped to send telemetry when the observability stack is on (above).
-    package = if observability.enable then claudeWithTelemetry else pkgs.claude-code;
+    # Wrapped to send telemetry when the observability stack is on, and
+    # again to load the employer's hosted MCP servers where those are on
+    # (both above).
+    package = if osConfig.maxnix.claude.workMcp.enable then claudeWithWorkMcp else claude;
 
     # ~/.claude/settings.json stays a writable file that `settings` (below)
     # is merged into on activation, rather than a read-only
