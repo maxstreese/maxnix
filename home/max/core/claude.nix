@@ -99,6 +99,35 @@ let
     '';
   };
 
+  # nixpkgs' mcp-nixos, with two of fastmcp's tests switched off. mcp-nixos
+  # builds its own fastmcp against the MCP SDK's 1.x line (2.x breaks
+  # fastmcp-slim). SDK 1.30.0 gave a registered OAuth client an `issuer`
+  # field, and fastmcp 3.4.7 compares what its OAuth proxy stores with a
+  # snapshot taken before that: `Left contains 1 more item: {'issuer':
+  # None}`. Since the lock refresh of 2026-12-25 (PR #125) that failed the
+  # build of the machine. The field is one more key in a stored record, and
+  # mcp-nixos runs over stdio with no OAuth proxy in it. Passed in as
+  # python3Packages because mcp-nixos derives its own set from that
+  # argument. Listed in docs/blocked.toml (mcp-nixos-fastmcp-snapshot).
+  #
+  # test_stateless_proxy goes with it because an overridden fastmcp is in no
+  # binary cache, so its suite now runs in every build of the machine that
+  # has not built it before: it starts an HTTP server and failed one
+  # of three local builds on 2026-12-28 (`DID NOT RAISE ToolError`), the
+  # same derivation passing when built again.
+  mcpNixos = pkgs.mcp-nixos.override {
+    python3Packages = pkgs.python3Packages.overrideScope (
+      _: prev: {
+        fastmcp = prev.fastmcp.overridePythonAttrs (old: {
+          disabledTests = old.disabledTests ++ [
+            "test_storage_data_structure"
+            "test_stateless_proxy"
+          ];
+        });
+      }
+    );
+  };
+
   # The status line: model and context used, the 5-hour and 7-day limits,
   # cost and session time. The script is the one from the Ubuntu host; here
   # it is built with jq on its PATH and named by store path in the settings,
@@ -275,7 +304,7 @@ in
       # services carrying the name searched for, and nothing else of the
       # session. On every host: it needs no service here.
       {
-        nixos.command = lib.getExe pkgs.mcp-nixos;
+        nixos.command = lib.getExe mcpNixos;
       }
     ];
   };
