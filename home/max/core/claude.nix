@@ -99,31 +99,34 @@ let
     '';
   };
 
-  # nixpkgs' mcp-nixos, with two of fastmcp's tests switched off. mcp-nixos
-  # builds its own fastmcp against the MCP SDK's 1.x line (2.x breaks
-  # fastmcp-slim). SDK 1.30.0 gave a registered OAuth client an `issuer`
-  # field, and fastmcp 3.4.7 compares what its OAuth proxy stores with a
-  # snapshot taken before that: `Left contains 1 more item: {'issuer':
-  # None}`. Since the lock refresh of 2026-12-25 (PR #125) that failed the
-  # build of the machine. The field is one more key in a stored record, and
-  # mcp-nixos runs over stdio with no OAuth proxy in it. Passed in as
-  # python3Packages because mcp-nixos derives its own set from that
-  # argument. Listed in docs/blocked.toml (mcp-nixos-fastmcp-snapshot).
+  # nixpkgs' mcp-nixos, with its fastmcp built without running fastmcp's
+  # test suite. mcp-nixos builds its own fastmcp against the MCP SDK's 1.x
+  # line (2.x breaks fastmcp-slim). SDK 1.30.0 gave a registered OAuth
+  # client an `issuer` field, and fastmcp 3.4.7 compares what its OAuth
+  # proxy stores with a snapshot taken before that
+  # (test_storage_data_structure: `Left contains 1 more item: {'issuer':
+  # None}`). Since the lock refresh of 2026-12-25 (PR #125) that failed the
+  # build of the machine, and nixpkgs' build farm with it, so there is
+  # nothing to download.
   #
-  # test_stateless_proxy goes with it because an overridden fastmcp is in no
-  # binary cache, so its suite now runs in every build of the machine that
-  # has not built it before: it starts an HTTP server and failed one
-  # of three local builds on 2026-12-28 (`DID NOT RAISE ToolError`), the
-  # same derivation passing when built again.
+  # The whole suite and not that one test, because once fastmcp is built
+  # here its 5,800 tests run in every build that has not built it before,
+  # and they do not hold still. On 2026-12-28, with the snapshot test
+  # skipped, test_stateless_proxy failed one of three local builds
+  # (`DID NOT RAISE ToolError`) and passed when the same derivation was
+  # built again; with that one skipped too,
+  # test_ping_middleware_registers_session failed in CI
+  # (`anyio.BrokenResourceError`) on a derivation that had built locally.
+  # What this gives up: nothing has run fastmcp's tests against this set of
+  # dependencies. mcp-nixos uses a small part of it, a server over stdio,
+  # and its own tests and import check still run against this fastmcp.
+  #
+  # Passed in as python3Packages because mcp-nixos derives its own set from
+  # that argument. Listed in docs/blocked.toml (mcp-nixos-fastmcp-snapshot).
   mcpNixos = pkgs.mcp-nixos.override {
     python3Packages = pkgs.python3Packages.overrideScope (
       _: prev: {
-        fastmcp = prev.fastmcp.overridePythonAttrs (old: {
-          disabledTests = old.disabledTests ++ [
-            "test_storage_data_structure"
-            "test_stateless_proxy"
-          ];
-        });
+        fastmcp = prev.fastmcp.overridePythonAttrs { doCheck = false; };
       }
     );
   };
