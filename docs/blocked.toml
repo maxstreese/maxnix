@@ -70,6 +70,24 @@ check = { nix = '''
 ''' }
 
 [[entry]]
+id = "trino-sqlalchemy-2-1"
+title = "Build nixpkgs' Trino client with all of its unit tests"
+upstream = "trinodb/trino-python-client, trino/sqlalchemy/dialect.py: create_connect_args runs unquote_plus over url.database, which SQLAlchemy 2.1 already decodes (no issue found there or in nixpkgs as of 2026-12-28)"
+workaround = "home/max/core/harlequin.nix: `trino`, nixpkgs' trino-python-client with test_trino_connection_query_params_preserve_plus disabled"
+then = "Drop `trino` from harlequin.nix and give harlequin-trino py.trino-python-client again; the metal check proves it builds"
+# The dialect in the pinned client's source: as long as it decodes the
+# database part itself, the test fails under SQLAlchemy 2.1.
+check = { command = '''
+  src=$(nix build --no-link --print-out-paths .#nixosConfigurations.t14s.pkgs.python3Packages.trino-python-client.src 2>/dev/null) || exit 2
+  f=$src/trino/sqlalchemy/dialect.py
+  [ -f "$f" ] || { echo "no $f; the client's SQLAlchemy dialect moved, look by hand"; exit 2; }
+  if grep -q 'unquote_plus(db_parts' "$f"; then
+    echo "pinned trino client still decodes the catalog and schema itself"; exit 1
+  fi
+  echo "pinned trino client no longer decodes the catalog and schema itself"; exit 0
+''' }
+
+[[entry]]
 id = "renovate-flake-tags"
 title = "Let Renovate's nix manager bump tag-pinned flake inputs"
 upstream = "https://github.com/renovatebot/renovate/pull/45258"

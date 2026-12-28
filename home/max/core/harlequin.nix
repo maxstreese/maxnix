@@ -40,6 +40,22 @@ let
       inherit (pins.${name}) version hash;
     };
 
+  # nixpkgs' Trino client, minus one of its unit tests, which fails against
+  # SQLAlchemy 2.1 and took every build of the machine with it when the lock
+  # refresh of 2026-12-25 brought 2.1.10 (PR #125). The client's SQLAlchemy
+  # dialect runs unquote_plus over the catalog and schema of a connection
+  # URL because SQLAlchemy 2.0 left them url-encoded; 2.1 decodes them
+  # itself, so a `+` is decoded twice and comes out as a space
+  # (`assert 'ca t' == 'ca+t'`). Only that dialect is affected, and nothing
+  # here goes through it: SQLAlchemy is in the client's test inputs, not in
+  # its dependencies, and the adapter uses the DB-API. Listed in
+  # docs/blocked.toml (trino-sqlalchemy-2-1).
+  trino = py.trino-python-client.overridePythonAttrs (old: {
+    disabledTests = (old.disabledTests or [ ]) ++ [
+      "test_trino_connection_query_params_preserve_plus"
+    ];
+  });
+
   harlequin-trino = py.buildPythonPackage {
     pname = "harlequin-trino";
     inherit (pins.harlequin_trino) version;
@@ -50,7 +66,7 @@ let
     build-system = [ py.poetry-core ];
 
     dependencies = [
-      py.trino-python-client
+      trino
       py.google-auth
       py.numpy
     ];
