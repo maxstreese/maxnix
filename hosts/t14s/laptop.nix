@@ -82,11 +82,15 @@
     # laptop instead of above it, and had to be arranged again. DMS also
     # writes ~/.config/niri/dms/outputs.kdl, which nothing here includes.
     #
-    # Mode and scale stay niri's choice, the native mode at scale 1 on the
-    # Eizo (so it is 1080 high, which is the panel's y) and 1.25 on the
-    # panel. The panel by connector: eDP-1 is the one name that cannot
-    # move. The LG has no position, so niri puts it to the right of
-    # whatever else is on; at the home desk the lid is shut and it is alone.
+    # The Eizo's mode and scale stay niri's choice, the native mode at scale
+    # 1 (so it is 1080 high, which is the panel's y). The panel's mode too,
+    # but not its scale: niri picks 1.25 for a 14" 1920x1080 panel, which
+    # made everything a quarter larger than on either desk's monitor and
+    # looked oversized with the laptop on its own (2026-12-29). Scale 1
+    # matches the monitors. The panel by connector: eDP-1 is the one name
+    # that cannot move. The LG has no position, so niri puts it to the right
+    # of whatever else is on; at the home desk the lid is shut and it is
+    # alone.
     {
       output = {
         _args = [ "Eizo Nanao Corporation EV2450 38601087" ];
@@ -99,6 +103,7 @@
     {
       output = {
         _args = [ "eDP-1" ];
+        scale = 1.0;
         position._props = {
           x = 0;
           y = 1080;
