@@ -137,6 +137,15 @@
     ];
   };
 
+  # Wi-Fi power save off, for calls: with it on, the radio dozes between
+  # packets, which can add delay and jitter. Unset, NetworkManager leaves it to
+  # the kernel, whose default is on (CONFIG_CFG80211_DEFAULT_PS=y). On battery
+  # too: this laptop is nearly always plugged in, so the power it costs matters
+  # little. Set 2026-12-30 as a precaution, its effect not measured; before it,
+  # the ping to the gateway was 3.8 ms at the median and 8.8 ms at p95 over 7
+  # days (the Calls dashboard shows it since).
+  networking.networkmanager.wifi.powersave = false;
+
   # Battery state, for DMS's battery widget (Quickshell's UPower service).
   services.upower.enable = true;
 
