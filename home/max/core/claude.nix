@@ -138,38 +138,6 @@ let
       inherit (pkgs.claude-code) meta;
     };
 
-  # nixpkgs' mcp-nixos, with its fastmcp built without running fastmcp's
-  # test suite. mcp-nixos builds its own fastmcp against the MCP SDK's 1.x
-  # line (2.x breaks fastmcp-slim). SDK 1.30.0 gave a registered OAuth
-  # client an `issuer` field, and fastmcp 3.4.7 compares what its OAuth
-  # proxy stores with a snapshot taken before that
-  # (test_storage_data_structure: `Left contains 1 more item: {'issuer':
-  # None}`). Since the lock refresh of 2026-12-25 (PR #125) that failed the
-  # build of the machine, and nixpkgs' build farm with it, so there is
-  # nothing to download.
-  #
-  # The whole suite and not that one test, because once fastmcp is built
-  # here its 5,800 tests run in every build that has not built it before,
-  # and they do not hold still. On 2026-12-28, with the snapshot test
-  # skipped, test_stateless_proxy failed one of three local builds
-  # (`DID NOT RAISE ToolError`) and passed when the same derivation was
-  # built again; with that one skipped too,
-  # test_ping_middleware_registers_session failed in CI
-  # (`anyio.BrokenResourceError`) on a derivation that had built locally.
-  # What this gives up: nothing has run fastmcp's tests against this set of
-  # dependencies. mcp-nixos uses a small part of it, a server over stdio,
-  # and its own tests and import check still run against this fastmcp.
-  #
-  # Passed in as python3Packages because mcp-nixos derives its own set from
-  # that argument. Listed in docs/blocked.toml (mcp-nixos-fastmcp-snapshot).
-  mcpNixos = pkgs.mcp-nixos.override {
-    python3Packages = pkgs.python3Packages.overrideScope (
-      _: prev: {
-        fastmcp = prev.fastmcp.overridePythonAttrs { doCheck = false; };
-      }
-    );
-  };
-
   # The status line: model and context used, the 5-hour and 7-day limits,
   # cost and session time. The script is the one from the Ubuntu host; here
   # it is built with jq on its PATH and named by store path in the settings,
@@ -348,7 +316,7 @@ in
       # services carrying the name searched for, and nothing else of the
       # session. On every host: it needs no service here.
       {
-        nixos.command = lib.getExe mcpNixos;
+        nixos.command = lib.getExe pkgs.mcp-nixos;
       }
     ];
   };

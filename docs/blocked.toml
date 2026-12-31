@@ -88,31 +88,6 @@ check = { command = '''
 ''' }
 
 [[entry]]
-id = "mcp-nixos-fastmcp-snapshot"
-title = "Use nixpkgs' mcp-nixos as is, with fastmcp's tests run"
-upstream = "https://github.com/NixOS/nixpkgs/issues/607352 (open, no reply as of 2026-12-28); fastmcp 3.4.7's test_storage_data_structure snapshot predates the `issuer` field of mcp 1.30.0"
-workaround = "home/max/core/claude.nix: `mcpNixos`, nixpkgs' mcp-nixos with its fastmcp built without the test suite (doCheck = false), since two more of its tests proved flaky once it was built here"
-then = "Drop `mcpNixos` from claude.nix and point the nixos server at pkgs.mcp-nixos again, which then comes from cache.nixos.org; the metal check proves it does or builds"
-# Either nixpkgs disables the test itself or fastmcp moves on from 3.4.7.
-# The second is a reason to try without the override, not proof it builds.
-check = { nix = '''
-  pkgs: let
-    f = pkgs.python3Packages.fastmcp;
-    disabled = builtins.elem "test_storage_data_structure" (f.disabledTests or [ ]);
-    moved = f.version != "3.4.7";
-  in {
-    unblocked = disabled || moved;
-    evidence =
-      if disabled then
-        "pinned nixpkgs disables the test itself"
-      else if moved then
-        "pinned nixpkgs carries fastmcp ${f.version}; try the build without the override"
-      else
-        "pinned nixpkgs carries fastmcp 3.4.7 with the test enabled";
-  }
-''' }
-
-[[entry]]
 id = "renovate-flake-tags"
 title = "Let Renovate's nix manager bump tag-pinned flake inputs"
 upstream = "https://github.com/renovatebot/renovate/pull/45258"
