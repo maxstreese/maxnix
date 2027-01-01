@@ -183,3 +183,24 @@ check = { nix = '''
         "not in pinned nixpkgs";
   }
 ''' }
+
+[[entry]]
+id = "threema-2-nixpkgs"
+title = "Install Threema's 2.x desktop client from nixpkgs"
+upstream = "nixpkgs pkgs.threema-desktop (1.2.50, the older client, as of 2027-01-01)"
+workaround = "None; maxnix has no Threema. The Ubuntu host runs the 2.0 beta from Flatpak (docs/inventory.md)"
+then = "Decide whether Threema comes over after all; if so, add it to home/max/desktop/apps.nix, and update its row in docs/inventory.md either way"
+# Any threema* attribute, because 2.x may arrive as a package of its own
+# beside the 1.2 one. A 2.0 beta counts: that is what the host runs.
+check = { nix = '''
+  pkgs: let
+    names = builtins.filter (pkgs.lib.hasPrefix "threema") (builtins.attrNames pkgs);
+    new = builtins.filter (n: builtins.compareVersions pkgs.${n}.version "2" >= 0) names;
+    show = n: "${n} ${pkgs.${n}.version}";
+  in {
+    unblocked = new != [ ];
+    evidence =
+      if names == [ ] then "no threema package in pinned nixpkgs"
+      else "pinned nixpkgs has " + pkgs.lib.concatMapStringsSep ", " show names;
+  }
+''' }

@@ -157,7 +157,7 @@ or IDEs rather than typed, which history cannot see. pandoc went in anyway on
 | Thunderbird | dock favourite | thunderbird | X — a favourite, but essentially never used |
 | Zoom | installed | zoom-us | X |
 | Obsidian | installed | obsidian | X |
-| Threema | installed, as the 2.0 beta from Flatpak | threema-desktop is 1.2.50, the older client | X — the host runs the 2.0 beta, which nixpkgs does not have, and the older client is not wanted in its place (2026-11-17) |
+| Threema | installed, as the 2.0 beta from Flatpak | threema-desktop is 1.2.50, the older client | X — the host runs the 2.0 beta, which nixpkgs does not have, and the older client is not wanted in its place (2026-11-17); `docs/blocked.toml` watches for 2.x |
 | LibreOffice | dock favourite | libreoffice | X — a favourite, but essentially never used |
 | Zed, Cursor, VS Code | installed; `code` 2 runs | all present | X — Neovim is the editor |
 | DBeaver | installed | dbeaver-bin | U ✓ |
